@@ -3,6 +3,12 @@ import { Button } from '@/components/ui/button';
 import { getYahooFinanceData, ASSET_MAP } from '@/lib/data';
 import { getSessionTheme } from '@/lib/theme';
 import Link from 'next/link';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'Daily Close - Your Source for Bitcoin and Altcoin Market Closes',
+  description: 'Cryptocurrency market hours run from 12:00 to 12:00 UTC and are open 24 hours a day, 365 days a year. Subscribe to the DailyClose market timers to never miss a close.',
+};
 
 export default async function Home() {
   // Fetch data for all assets using Yahoo Finance
