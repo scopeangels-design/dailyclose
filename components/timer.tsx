@@ -57,9 +57,9 @@ export function Timer({ assetType, className = '', showLabel = false }: TimerPro
   return (
     <div className={className}>
       {showLabel && (
-        <div className="text-sm text-muted-foreground mb-2">{getLabel()}</div>
+        <div className="text-sm text-neutral-400 mb-2">{getLabel()}</div>
       )}
-      <div className="text-4xl font-mono font-bold tabular-nums">
+      <div className="text-4xl font-mono font-bold tabular-nums text-white">
         {formatCompactTime()}
       </div>
     </div>

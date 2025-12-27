@@ -2,6 +2,7 @@ import { AssetCard } from '@/components/asset-card';
 import { Button } from '@/components/ui/button';
 import { MarketAnalysis } from '@/components/market-analysis';
 import { getAssetData, ASSET_MAP, getAssetFromSlug } from '@/lib/data';
+import { getSessionTheme } from '@/lib/theme';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 
@@ -73,9 +74,9 @@ export default async function SlugPage({ params }: SlugPageProps) {
     return (
       <div className="min-h-screen bg-[#0a0a0a]">
         {/* Header */}
-        <header className="border-b border-border/40">
+        <header className="relative z-10 border-b border-border/40">
           <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-            <Link href="/" className="text-2xl font-bold hover:opacity-80 transition-opacity">
+            <Link href="/" className="text-2xl font-semibold text-white tracking-tight hover:opacity-80 transition-opacity">
               DailyClose
             </Link>
             <Button asChild variant="default">
@@ -104,22 +105,15 @@ export default async function SlugPage({ params }: SlugPageProps) {
   // Get previous close directly from Yahoo Finance (static value for all assets)
   const prevClose = (data as any)?.prevClose || null;
 
-  // Determine market status
-  let marketStatus: 'bullish' | 'bearish' | 'flat' = 'flat';
-  if (data.change24h !== null && data.change24h !== undefined) {
-    if (data.change24h > 0.1) {
-      marketStatus = 'bullish';
-    } else if (data.change24h < -0.1) {
-      marketStatus = 'bearish';
-    }
-  }
+  // Determine session theme based on price vs previous close
+  const sessionTheme = getSessionTheme(data.price || null, prevClose);
 
   return (
     <div className="min-h-screen bg-[#0a0a0a]">
       {/* Header */}
-      <header className="border-b border-border/40">
+      <header className="relative z-10 border-b border-border/40">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <Link href="/" className="text-2xl font-bold hover:opacity-80 transition-opacity">
+          <Link href="/" className="text-2xl font-semibold text-white tracking-tight hover:opacity-80 transition-opacity">
             DailyClose
           </Link>
           <Button asChild variant="default">
@@ -138,7 +132,7 @@ export default async function SlugPage({ params }: SlugPageProps) {
             price={data.price || null}
             change24h={data.change24h || null}
             prevClose={prevClose}
-            marketStatus={marketStatus}
+            marketStatus={sessionTheme}
             assetType={assetInfo.type}
             isHero={true}
           />
@@ -148,7 +142,7 @@ export default async function SlugPage({ params }: SlugPageProps) {
             assetType={assetInfo.type}
             currentPrice={data.price || null}
             prevClose={prevClose}
-            marketStatus={marketStatus}
+            marketStatus={sessionTheme}
           />
         </div>
       </main>

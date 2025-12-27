@@ -1,15 +1,14 @@
 import { Timer } from './timer';
 import { AssetType } from '@/lib/timer';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
-
-type MarketStatus = 'bullish' | 'bearish' | 'flat';
+import { SessionTheme, getThemeClasses } from '@/lib/theme';
 
 interface AssetCardProps {
   name: string;
   price: number | null;
   change24h: number | null;
   prevClose: number | null;
-  marketStatus: MarketStatus;
+  marketStatus: SessionTheme;
   assetType: AssetType;
   isHero?: boolean;
 }
@@ -39,6 +38,16 @@ export function AssetCard({
     return `${sign}${value.toFixed(2)}%`;
   };
 
+  // Calculate session change percent (price vs prevClose)
+  const calculateSessionChange = (): number | null => {
+    if (price === null || prevClose === null || prevClose === 0) {
+      return null;
+    }
+    return ((price - prevClose) / prevClose) * 100;
+  };
+
+  const sessionChangePct = calculateSessionChange();
+
   const getStatusText = () => {
     if (marketStatus === 'flat') {
       return 'FLAT';
@@ -53,16 +62,7 @@ export function AssetCard({
     return 'Prev Daily Close';
   };
 
-  const getStatusColor = () => {
-    switch (marketStatus) {
-      case 'bullish':
-        return 'text-green-400';
-      case 'bearish':
-        return 'text-red-400';
-      case 'flat':
-        return 'text-neutral-400';
-    }
-  };
+  const theme = getThemeClasses(marketStatus);
 
   const getStatusIcon = () => {
     switch (marketStatus) {
@@ -75,47 +75,51 @@ export function AssetCard({
     }
   };
 
-  const getBorderClasses = () => {
-    switch (marketStatus) {
-      case 'bullish':
-        return 'border-green-500 bg-green-500/10 shadow-lg shadow-green-500/20';
-      case 'bearish':
-        return 'border-red-500 bg-red-500/10 shadow-lg shadow-red-500/20';
-      case 'flat':
-        return 'border-border bg-card/50';
-    }
-  };
-
   if (isHero) {
     return (
-      <div className={`relative rounded-lg border-2 p-8 ${getBorderClasses()}`}>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-3xl font-bold">{name}</h2>
-          {change24h !== null && (
-            <div className={`flex items-center gap-2 ${getStatusColor()}`}>
-              {getStatusIcon()}
-              <span className="text-2xl font-semibold">{formatChange(change24h)}</span>
-            </div>
-          )}
-        </div>
+      <div className={`relative rounded-2xl border overflow-hidden bg-neutral-950/90 p-8 ${theme.border}`}>
+        {/* Glow overlay */}
+        <div className={`absolute inset-0 pointer-events-none ${theme.glow}`} />
         
-        <div className="mb-6">
-          <div className="text-5xl font-bold mb-2">{formatPrice(price)}</div>
-          {prevClose !== null && (
-            <div className="text-sm text-muted-foreground mb-1">
-              {getPrevCloseLabel()}: {formatPrice(prevClose)}
+        {/* Content */}
+        <div className="relative z-10">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-3xl font-bold text-white">{name}</h2>
+            {sessionChangePct !== null && (
+              <div className="flex flex-col items-end">
+                <div className={`flex items-center gap-2 ${theme.accent}`}>
+                  {getStatusIcon()}
+                  <span className="text-2xl font-semibold">{formatChange(sessionChangePct)}</span>
+                </div>
+                <div className="text-xs text-neutral-400 mt-1">vs Prev Close</div>
+              </div>
+            )}
+          </div>
+          
+          <div className="mb-6">
+            <div className="text-5xl font-bold mb-2 text-white">{formatPrice(price)}</div>
+            {prevClose !== null ? (
+              <div className="text-sm text-neutral-400 mb-1">
+                {getPrevCloseLabel()}: {formatPrice(prevClose)}
+              </div>
+            ) : (
+              <div className="text-sm text-neutral-500 mb-1">
+                Prev close unavailable
+              </div>
+            )}
+            {change24h !== null && (
+              <div className="text-xs text-neutral-500 mb-3">
+                24h: {formatChange(change24h)}
+              </div>
+            )}
+            <div className={`inline-block px-3 py-1 rounded-md text-sm font-semibold ${theme.chip}`}>
+              {getStatusText()}
             </div>
-          )}
-          <div className="text-xs text-muted-foreground mb-2">
-            Session state based on price vs previous daily close.
           </div>
-          <div className={`text-xl font-semibold ${getStatusColor()}`}>
-            {getStatusText()}
+          
+          <div className="mt-6">
+            <Timer assetType={assetType} showLabel={true} />
           </div>
-        </div>
-        
-        <div className="mt-6">
-          <Timer assetType={assetType} showLabel={true} />
         </div>
       </div>
     );
@@ -133,31 +137,49 @@ export function AssetCard({
   };
 
   return (
-    <div className="rounded-lg border border-border bg-card p-6">
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="text-xl font-bold">{name}</h3>
-        {change24h !== null && (
-          <div className={`flex items-center gap-1 ${getStatusColor()}`}>
-            {getSmallStatusIcon()}
-            <span className="text-sm font-semibold">{formatChange(change24h)}</span>
-          </div>
-        )}
-      </div>
+    <div className={`relative rounded-2xl border overflow-hidden bg-neutral-950/90 p-6 ${theme.border}`}>
+      {/* Glow overlay */}
+      <div className={`absolute inset-0 pointer-events-none ${theme.glow}`} />
       
-      <div className="mb-4">
-        <div className="text-2xl font-bold mb-1">{formatPrice(price)}</div>
-        {prevClose !== null && (
-          <div className="text-xs text-muted-foreground">
-            {getPrevCloseLabel()}: {formatPrice(prevClose)}
-          </div>
-        )}
-      </div>
-      
-      <div>
-        <div className={`text-xs mb-1 ${getStatusColor()}`}>
-          {getStatusText()}
+      {/* Content */}
+      <div className="relative z-10">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-xl font-bold text-white">{name}</h3>
+          {sessionChangePct !== null && (
+            <div className="flex flex-col items-end">
+              <div className={`flex items-center gap-1 ${theme.accent}`}>
+                {getSmallStatusIcon()}
+                <span className="text-sm font-semibold">{formatChange(sessionChangePct)}</span>
+              </div>
+              <div className="text-xs text-neutral-400 mt-0.5">vs Prev Close</div>
+            </div>
+          )}
         </div>
-        <Timer assetType={assetType} className="text-2xl" showLabel={true} />
+        
+        <div className="mb-4">
+          <div className="text-2xl font-bold mb-1 text-white">{formatPrice(price)}</div>
+          {prevClose !== null ? (
+            <div className="text-xs text-neutral-400">
+              {getPrevCloseLabel()}: {formatPrice(prevClose)}
+            </div>
+          ) : (
+            <div className="text-xs text-neutral-500">
+              Prev close unavailable
+            </div>
+          )}
+          {change24h !== null && (
+            <div className="text-xs text-neutral-500 mt-1">
+              24h: {formatChange(change24h)}
+            </div>
+          )}
+        </div>
+        
+        <div>
+          <div className={`inline-block px-2 py-1 rounded-md text-xs font-semibold mb-2 ${theme.chip}`}>
+            {getStatusText()}
+          </div>
+          <Timer assetType={assetType} className="text-2xl" showLabel={true} />
+        </div>
       </div>
     </div>
   );

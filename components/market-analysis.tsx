@@ -1,4 +1,5 @@
 import { AssetType } from '@/lib/timer';
+import { SessionTheme } from '@/lib/theme';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
 interface MarketAnalysisProps {
@@ -6,7 +7,7 @@ interface MarketAnalysisProps {
   assetType: AssetType;
   currentPrice: number | null;
   prevClose: number | null;
-  marketStatus: 'bullish' | 'bearish' | 'flat';
+  marketStatus: SessionTheme;
 }
 
 export function MarketAnalysis({ 
@@ -40,7 +41,7 @@ export function MarketAnalysis({
   return (
     <div className="mt-8 space-y-6">
       <div className="prose prose-invert max-w-none">
-        <p className="text-muted-foreground leading-relaxed">
+        <p className="text-neutral-400 leading-relaxed">
           {assetName} is currently trading at {formatPrice(currentPrice)}. 
           The previous daily close was {formatPrice(prevClose)}. 
           {getStatusDescription()} 
@@ -52,12 +53,12 @@ export function MarketAnalysis({
 
       <Accordion type="single" collapsible className="w-full">
         <AccordionItem value="market-structure">
-          <AccordionTrigger>
+          <AccordionTrigger className="text-white">
             {assetType === 'crypto' ? 'UTC Daily Close & 24h Market Structure' : 'Exchange Close vs Daily Settlement'}
           </AccordionTrigger>
           <AccordionContent>
             {assetType === 'crypto' ? (
-              <div className="text-muted-foreground space-y-2">
+              <div className="text-neutral-400 space-y-2">
                 <p>
                   Cryptocurrency markets operate 24 hours a day, 365 days a year. The daily close is defined as the price at 00:00 UTC, 
                   which marks the beginning of a new trading day in UTC time.
@@ -73,7 +74,7 @@ export function MarketAnalysis({
                 </p>
               </div>
             ) : (
-              <div className="text-muted-foreground space-y-2">
+              <div className="text-neutral-400 space-y-2">
                 <p>
                   Traditional markets like stocks and indices have defined trading hours and exchange closures. 
                   The previous daily close represents the official closing price from the most recent trading session.
@@ -93,25 +94,25 @@ export function MarketAnalysis({
         </AccordionItem>
 
         <AccordionItem value="session-states">
-          <AccordionTrigger>Session State Definitions</AccordionTrigger>
+          <AccordionTrigger className="text-white">Session State Definitions</AccordionTrigger>
           <AccordionContent>
-            <div className="text-muted-foreground space-y-3">
+            <div className="text-neutral-400 space-y-3">
               <div>
-                <p className="font-semibold text-foreground mb-1">Bullish Session</p>
+                <p className="font-semibold text-white mb-1">Bullish Session</p>
                 <p>
                   The current price is more than 0.1% above the previous daily close. This indicates upward price movement 
                   relative to the previous close.
                 </p>
               </div>
               <div>
-                <p className="font-semibold text-foreground mb-1">Bearish Session</p>
+                <p className="font-semibold text-white mb-1">Bearish Session</p>
                 <p>
                   The current price is more than 0.1% below the previous daily close. This indicates downward price movement 
                   relative to the previous close.
                 </p>
               </div>
               <div>
-                <p className="font-semibold text-foreground mb-1">Flat Session</p>
+                <p className="font-semibold text-white mb-1">Flat Session</p>
                 <p>
                   The current price is within 0.1% of the previous daily close (between -0.1% and +0.1%). This indicates 
                   minimal price change relative to the previous close, suggesting consolidation or stability.
@@ -124,6 +125,9 @@ export function MarketAnalysis({
     </div>
   );
 }
+
+
+
 
 
 

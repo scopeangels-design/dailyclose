@@ -1,15 +1,8 @@
 import { AssetCard } from '@/components/asset-card';
 import { Button } from '@/components/ui/button';
 import { getYahooFinanceData, ASSET_MAP } from '@/lib/data';
+import { getSessionTheme } from '@/lib/theme';
 import Link from 'next/link';
-
-// Helper function to determine market status
-function getMarketStatus(change24h: number | null): 'bullish' | 'bearish' | 'flat' {
-  if (change24h === null) return 'flat';
-  if (change24h > 0.1) return 'bullish';
-  if (change24h < -0.1) return 'bearish';
-  return 'flat';
-}
 
 export default async function Home() {
   // Fetch data for all assets using Yahoo Finance
@@ -24,17 +17,19 @@ export default async function Home() {
   const spyPrevClose = (spyData as any)?.prevClose || null;
   const dxyPrevClose = (dxyData as any)?.prevClose || null;
 
-  // Determine market statuses
-  const btcStatus = getMarketStatus(btcData?.change24h || null);
-  const spyStatus = getMarketStatus(spyData?.change24h || null);
-  const dxyStatus = getMarketStatus(dxyData?.change24h || null);
+  // Determine session themes based on price vs previous close
+  const btcTheme = getSessionTheme(btcData?.price || null, btcPrevClose);
+  const spyTheme = getSessionTheme(spyData?.price || null, spyPrevClose);
+  const dxyTheme = getSessionTheme(dxyData?.price || null, dxyPrevClose);
 
   return (
     <div className="min-h-screen bg-[#0a0a0a]">
       {/* Header */}
-      <header className="border-b border-border/40">
+      <header className="relative z-10 border-b border-border/40">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <h1 className="text-2xl font-bold">DailyClose</h1>
+          <Link href="/" className="text-2xl font-semibold text-white tracking-tight hover:opacity-80 transition-opacity">
+            DailyClose
+          </Link>
           <Button asChild variant="default">
             <Link href="https://t.me/DailyCloseBot" target="_blank" rel="noopener noreferrer">
               Get Telegram Alerts
@@ -52,7 +47,7 @@ export default async function Home() {
             price={btcData?.price || null}
             change24h={btcData?.change24h || null}
             prevClose={btcPrevClose}
-            marketStatus={btcStatus}
+            marketStatus={btcTheme}
             assetType="crypto"
             isHero={true}
           />
@@ -65,7 +60,7 @@ export default async function Home() {
             price={spyData?.price || null}
             change24h={spyData?.change24h || null}
             prevClose={spyPrevClose}
-            marketStatus={spyStatus}
+            marketStatus={spyTheme}
             assetType="stock"
           />
           <AssetCard
@@ -73,7 +68,7 @@ export default async function Home() {
             price={dxyData?.price || null}
             change24h={dxyData?.change24h || null}
             prevClose={dxyPrevClose}
-            marketStatus={dxyStatus}
+            marketStatus={dxyTheme}
             assetType="forex"
           />
         </div>
