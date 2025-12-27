@@ -1,7 +1,7 @@
-import { AssetCard } from '@/components/asset-card';
 import { Button } from '@/components/ui/button';
 import { getYahooFinanceData, ASSET_MAP } from '@/lib/data';
 import { getSessionTheme } from '@/lib/theme';
+import { TimeframeCards } from '@/components/timeframe-cards';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 
@@ -46,41 +46,38 @@ export default async function Home() {
 
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8">
-        {/* Hero Card - Bitcoin */}
-        <div className="mb-8">
-          <AssetCard
-            name="Bitcoin"
-            price={btcData?.price || null}
-            change24h={btcData?.change24h || null}
-            prevClose={btcPrevClose}
-            marketStatus={btcTheme}
-            assetType="crypto"
-            isHero={true}
-            slug={ASSET_MAP.bitcoin.slug}
-          />
-        </div>
-
-        {/* Context Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
-          <AssetCard
-            name="S&P 500"
-            price={spyData?.price || null}
-            change24h={spyData?.change24h || null}
-            prevClose={spyPrevClose}
-            marketStatus={spyTheme}
-            assetType="stock"
-            slug={ASSET_MAP.spy.slug}
-          />
-          <AssetCard
-            name="Dollar Index"
-            price={dxyData?.price || null}
-            change24h={dxyData?.change24h || null}
-            prevClose={dxyPrevClose}
-            marketStatus={dxyTheme}
-            assetType="forex"
-            slug={ASSET_MAP.dxy.slug}
-          />
-        </div>
+        <TimeframeCards
+          assets={[
+            {
+              name: 'Bitcoin',
+              price: btcData?.price || null,
+              change24h: btcData?.change24h || null,
+              prevClose: btcPrevClose,
+              marketStatus: btcTheme,
+              assetType: 'crypto',
+              slug: ASSET_MAP.bitcoin.slug,
+              isHero: true,
+            },
+            {
+              name: 'S&P 500',
+              price: spyData?.price || null,
+              change24h: spyData?.change24h || null,
+              prevClose: spyPrevClose,
+              marketStatus: spyTheme,
+              assetType: 'stock',
+              slug: ASSET_MAP.spy.slug,
+            },
+            {
+              name: 'Dollar Index',
+              price: dxyData?.price || null,
+              change24h: dxyData?.change24h || null,
+              prevClose: dxyPrevClose,
+              marketStatus: dxyTheme,
+              assetType: 'forex',
+              slug: ASSET_MAP.dxy.slug,
+            },
+          ]}
+        />
 
         {/* All Daily Closes Navigation */}
         <section className="mb-8">

@@ -13,6 +13,8 @@ interface AssetCardProps {
   assetType: AssetType;
   isHero?: boolean;
   slug?: string;
+  targetDate?: Date;
+  timerLabel?: string;
 }
 
 export function AssetCard({ 
@@ -24,6 +26,8 @@ export function AssetCard({
   assetType, 
   isHero = false,
   slug,
+  targetDate,
+  timerLabel,
 }: AssetCardProps) {
   const formatPrice = (value: number | null) => {
     if (value === null) return 'Loading...';
@@ -133,7 +137,12 @@ export function AssetCard({
           </div>
           
           <div className="mt-6">
-            <Timer assetType={assetType} showLabel={true} />
+            <Timer 
+              assetType={assetType} 
+              showLabel={true}
+              targetDate={targetDate}
+              label={timerLabel}
+            />
           </div>
         </div>
       </div>
@@ -205,7 +214,13 @@ export function AssetCard({
           <div className={`inline-block px-2 py-1 rounded-md text-xs font-semibold mb-2 ${theme.chip}`}>
             {getStatusText()}
           </div>
-          <Timer assetType={assetType} className="text-2xl" showLabel={true} />
+          <Timer 
+            assetType={assetType} 
+            className="text-2xl" 
+            showLabel={true}
+            targetDate={targetDate}
+            label={timerLabel}
+          />
         </div>
       </div>
     </div>
