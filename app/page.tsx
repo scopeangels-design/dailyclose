@@ -56,6 +56,7 @@ export default async function Home() {
             marketStatus={btcTheme}
             assetType="crypto"
             isHero={true}
+            slug={ASSET_MAP.bitcoin.slug}
           />
         </div>
 
@@ -68,6 +69,7 @@ export default async function Home() {
             prevClose={spyPrevClose}
             marketStatus={spyTheme}
             assetType="stock"
+            slug={ASSET_MAP.spy.slug}
           />
           <AssetCard
             name="Dollar Index"
@@ -76,6 +78,7 @@ export default async function Home() {
             prevClose={dxyPrevClose}
             marketStatus={dxyTheme}
             assetType="forex"
+            slug={ASSET_MAP.dxy.slug}
           />
         </div>
 

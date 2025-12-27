@@ -2,6 +2,7 @@ import { Timer } from './timer';
 import { AssetType } from '@/lib/timer';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { SessionTheme, getThemeClasses } from '@/lib/theme';
+import { ShareButton } from './share-button';
 
 interface AssetCardProps {
   name: string;
@@ -11,6 +12,7 @@ interface AssetCardProps {
   marketStatus: SessionTheme;
   assetType: AssetType;
   isHero?: boolean;
+  slug?: string;
 }
 
 export function AssetCard({ 
@@ -20,7 +22,8 @@ export function AssetCard({
   prevClose,
   marketStatus,
   assetType, 
-  isHero = false 
+  isHero = false,
+  slug,
 }: AssetCardProps) {
   const formatPrice = (value: number | null) => {
     if (value === null) return 'Loading...';
@@ -48,7 +51,7 @@ export function AssetCard({
 
   const sessionChangePct = calculateSessionChange();
 
-  const getStatusText = () => {
+  const getStatusText = (): 'BULLISH SESSION' | 'BEARISH SESSION' | 'FLAT' => {
     if (marketStatus === 'flat') {
       return 'FLAT';
     }
@@ -85,15 +88,27 @@ export function AssetCard({
         <div className="relative z-10">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-3xl font-bold text-white">{name}</h2>
-            {sessionChangePct !== null && (
-              <div className="flex flex-col items-end">
-                <div className={`flex items-center gap-2 ${theme.accent}`}>
-                  {getStatusIcon()}
-                  <span className="text-2xl font-semibold">{formatChange(sessionChangePct)}</span>
+            <div className="flex items-center gap-4">
+              {sessionChangePct !== null && (
+                <div className="flex flex-col items-end">
+                  <div className={`flex items-center gap-2 ${theme.accent}`}>
+                    {getStatusIcon()}
+                    <span className="text-2xl font-semibold">{formatChange(sessionChangePct)}</span>
+                  </div>
+                  <div className="text-xs text-neutral-400 mt-1">vs Prev Close</div>
                 </div>
-                <div className="text-xs text-neutral-400 mt-1">vs Prev Close</div>
-              </div>
-            )}
+              )}
+              {slug && price !== null && (
+                <ShareButton
+                  name={name}
+                  slug={slug}
+                  price={price}
+                  prevClose={prevClose}
+                  sessionLabel={getStatusText()}
+                  sessionPct={sessionChangePct}
+                />
+              )}
+            </div>
           </div>
           
           <div className="mb-6">
@@ -145,15 +160,27 @@ export function AssetCard({
       <div className="relative z-10">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-xl font-bold text-white">{name}</h3>
-          {sessionChangePct !== null && (
-            <div className="flex flex-col items-end">
-              <div className={`flex items-center gap-1 ${theme.accent}`}>
-                {getSmallStatusIcon()}
-                <span className="text-sm font-semibold">{formatChange(sessionChangePct)}</span>
+          <div className="flex items-center gap-3">
+            {sessionChangePct !== null && (
+              <div className="flex flex-col items-end">
+                <div className={`flex items-center gap-1 ${theme.accent}`}>
+                  {getSmallStatusIcon()}
+                  <span className="text-sm font-semibold">{formatChange(sessionChangePct)}</span>
+                </div>
+                <div className="text-xs text-neutral-400 mt-0.5">vs Prev Close</div>
               </div>
-              <div className="text-xs text-neutral-400 mt-0.5">vs Prev Close</div>
-            </div>
-          )}
+            )}
+            {slug && price !== null && (
+              <ShareButton
+                name={name}
+                slug={slug}
+                price={price}
+                prevClose={prevClose}
+                sessionLabel={getStatusText()}
+                sessionPct={sessionChangePct}
+              />
+            )}
+          </div>
         </div>
         
         <div className="mb-4">

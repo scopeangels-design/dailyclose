@@ -135,6 +135,7 @@ export default async function SlugPage({ params }: SlugPageProps) {
             marketStatus={sessionTheme}
             assetType={assetInfo.type}
             isHero={true}
+            slug={assetInfo.slug}
           />
           
           <MarketAnalysis
