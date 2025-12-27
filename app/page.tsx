@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { getYahooFinanceData, ASSET_MAP } from '@/lib/data';
 import { getSessionTheme } from '@/lib/theme';
 import { TimeframeCards } from '@/components/timeframe-cards';
+import { getMarketStatus } from '@/lib/timer';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 
@@ -27,6 +28,10 @@ export default async function Home() {
   const btcTheme = getSessionTheme(btcData?.price || null, btcPrevClose);
   const spyTheme = getSessionTheme(spyData?.price || null, spyPrevClose);
   const dxyTheme = getSessionTheme(dxyData?.price || null, dxyPrevClose);
+
+  // Get market status for stocks and DXY
+  const spyMarketStatus = getMarketStatus('stock');
+  const dxyMarketStatus = getMarketStatus('dxy');
 
   return (
     <div className="min-h-screen bg-[#0a0a0a]">
@@ -66,6 +71,7 @@ export default async function Home() {
               marketStatus: spyTheme,
               assetType: 'stock',
               slug: ASSET_MAP.spy.slug,
+              marketStatusInfo: spyMarketStatus,
             },
             {
               name: 'Dollar Index',
@@ -75,6 +81,7 @@ export default async function Home() {
               marketStatus: dxyTheme,
               assetType: 'forex',
               slug: ASSET_MAP.dxy.slug,
+              marketStatusInfo: dxyMarketStatus,
             },
           ]}
         />

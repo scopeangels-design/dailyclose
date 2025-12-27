@@ -1,5 +1,5 @@
 import { toZonedTime, fromZonedTime } from 'date-fns-tz';
-import { addDays, startOfDay, setHours, setMinutes, setSeconds, isWeekend, nextMonday, differenceInSeconds, nextSunday, endOfMonth } from 'date-fns';
+import { addDays, startOfDay, setHours, setMinutes, setSeconds, isWeekend, nextMonday, differenceInSeconds, nextSunday, endOfMonth, getDay } from 'date-fns';
 
 export type AssetType = 'crypto' | 'stock' | 'forex';
 
@@ -243,5 +243,137 @@ export function getNextMonthlyClose(): Date {
   }
   
   return monthlyCloseUtc;
+}
+
+/**
+ * Market status result
+ */
+export interface MarketStatus {
+  status: 'OPEN' | 'CLOSED';
+  label: string;
+  target: Date;
+}
+
+/**
+ * Get market status for stock (SPY/NYSE) or DXY
+ * Time zone: America/New_York (ET)
+ */
+export function getMarketStatus(type: 'stock' | 'dxy'): MarketStatus {
+  const now = new Date();
+  const nyTime = toZonedTime(now, 'America/New_York');
+  const nyDate = startOfDay(nyTime);
+  const dayOfWeek = getDay(nyTime); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
+
+  if (type === 'stock') {
+    // STOCK (SPY / NYSE regular session)
+    // Open window: Mon-Fri, 09:30 ET to 16:00 ET
+    const todayOpen = setMinutes(setHours(nyDate, 9), 30);
+    const todayClose = setMinutes(setHours(nyDate, 16), 0);
+    
+    const todayOpenUtc = fromZonedTime(todayOpen, 'America/New_York');
+    const todayCloseUtc = fromZonedTime(todayClose, 'America/New_York');
+    
+    // Check if market is open (Mon-Fri, between 09:30 and 16:00 ET)
+    const isWeekday = dayOfWeek >= 1 && dayOfWeek <= 5; // Monday = 1, Friday = 5
+    const isDuringHours = now >= todayOpenUtc && now < todayCloseUtc;
+    
+    if (isWeekday && isDuringHours) {
+      // Market is OPEN
+      return {
+        status: 'OPEN',
+        label: 'Time until Close',
+        target: todayCloseUtc,
+      };
+    } else {
+      // Market is CLOSED - find next open
+      let nextOpen: Date;
+      
+      if (isWeekday && now < todayOpenUtc) {
+        // Weekday before 09:30 -> today 09:30
+        nextOpen = todayOpenUtc;
+      } else {
+        // After 16:00 or weekend -> next business day 09:30
+        let nextDay = addDays(nyDate, 1);
+        while (isWeekend(nextDay)) {
+          nextDay = addDays(nextDay, 1);
+        }
+        const nextOpenDate = setMinutes(setHours(startOfDay(nextDay), 9), 30);
+        nextOpen = fromZonedTime(nextOpenDate, 'America/New_York');
+      }
+      
+      return {
+        status: 'CLOSED',
+        label: 'Time until Open',
+        target: nextOpen,
+      };
+    }
+  } else {
+    // DXY session (FX-style weekly session)
+    // Opens: Sunday 17:00 ET
+    // Closes: Friday 17:00 ET
+    
+    // Find the most recent Sunday 17:00 ET
+    let sessionStart = nyDate;
+    while (getDay(sessionStart) !== 0) {
+      sessionStart = addDays(sessionStart, -1);
+    }
+    const sessionStartTime = fromZonedTime(
+      setMinutes(setHours(sessionStart, 17), 0),
+      'America/New_York'
+    );
+    
+    // Find the Friday 17:00 ET for this week's session
+    let sessionEnd = sessionStart;
+    while (getDay(sessionEnd) !== 5) {
+      sessionEnd = addDays(sessionEnd, 1);
+    }
+    const sessionEndTime = fromZonedTime(
+      setMinutes(setHours(sessionEnd, 17), 0),
+      'America/New_York'
+    );
+    
+    // Check if we're in the current session window
+    const isInSession = now >= sessionStartTime && now < sessionEndTime;
+    
+    if (isInSession) {
+      // Market is OPEN - target this week's Friday close
+      return {
+        status: 'OPEN',
+        label: 'Time until Close',
+        target: sessionEndTime,
+      };
+    } else {
+      // Market is CLOSED - find next Sunday 17:00 ET
+      let nextSunday = nyDate;
+      if (dayOfWeek === 0) {
+        // Today is Sunday
+        const todaySundayOpen = fromZonedTime(
+          setMinutes(setHours(nyDate, 17), 0),
+          'America/New_York'
+        );
+        if (now >= todaySundayOpen) {
+          // Already passed today's open, get next Sunday
+          nextSunday = addDays(nyDate, 7);
+        }
+        // else: use today's open (before 17:00)
+      } else {
+        // Find next Sunday
+        while (getDay(nextSunday) !== 0) {
+          nextSunday = addDays(nextSunday, 1);
+        }
+      }
+      
+      const nextSundayOpen = fromZonedTime(
+        setMinutes(setHours(nextSunday, 17), 0),
+        'America/New_York'
+      );
+      
+      return {
+        status: 'CLOSED',
+        label: 'Time until Open',
+        target: nextSundayOpen,
+      };
+    }
+  }
 }
 

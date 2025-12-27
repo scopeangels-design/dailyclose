@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { AssetCard } from './asset-card';
 import { TimeframeToggle, Timeframe } from './timeframe-toggle';
-import { getNextWeeklyClose, getNextMonthlyClose, getTimer, AssetType } from '@/lib/timer';
+import { getNextWeeklyClose, getNextMonthlyClose, getTimer, AssetType, MarketStatus } from '@/lib/timer';
 import { SessionTheme } from '@/lib/theme';
 
 interface AssetData {
@@ -15,6 +15,7 @@ interface AssetData {
   assetType: AssetType;
   slug: string;
   isHero?: boolean;
+  marketStatusInfo?: MarketStatus;
 }
 
 interface TimeframeCardsProps {
@@ -24,9 +25,13 @@ interface TimeframeCardsProps {
 export function TimeframeCards({ assets }: TimeframeCardsProps) {
   const [timeframe, setTimeframe] = useState<Timeframe>('daily');
 
-  const getTargetDate = (assetType: AssetType): Date | undefined => {
+  const getTargetDate = (asset: AssetData): Date | undefined => {
     if (timeframe === 'daily') {
-      // Use default timer logic
+      // Use marketStatusInfo if available (for stock/DXY)
+      if (asset.marketStatusInfo) {
+        return asset.marketStatusInfo.target;
+      }
+      // Otherwise use default timer logic (for crypto)
       return undefined;
     } else if (timeframe === 'weekly') {
       return getNextWeeklyClose();
@@ -36,10 +41,13 @@ export function TimeframeCards({ assets }: TimeframeCardsProps) {
     return undefined;
   };
 
-  const getTimerLabel = (assetType: AssetType): string | undefined => {
-    // For daily timeframe, don't provide a label - let Timer component figure it out
-    // (it will show "Open" vs "Close" based on market status)
+  const getTimerLabel = (asset: AssetData): string | undefined => {
     if (timeframe === 'daily') {
+      // Use marketStatusInfo label if available (for stock/DXY)
+      if (asset.marketStatusInfo) {
+        return asset.marketStatusInfo.label;
+      }
+      // Otherwise let Timer component figure it out (for crypto)
       return undefined;
     } else if (timeframe === 'weekly') {
       return 'Time until Weekly Close';
@@ -70,8 +78,8 @@ export function TimeframeCards({ assets }: TimeframeCardsProps) {
             assetType={heroAsset.assetType}
             isHero={true}
             slug={heroAsset.slug}
-            targetDate={getTargetDate(heroAsset.assetType)}
-            timerLabel={getTimerLabel(heroAsset.assetType)}
+            targetDate={getTargetDate(heroAsset)}
+            timerLabel={getTimerLabel(heroAsset)}
           />
         </div>
       )}
@@ -89,8 +97,8 @@ export function TimeframeCards({ assets }: TimeframeCardsProps) {
               marketStatus={asset.marketStatus}
               assetType={asset.assetType}
               slug={asset.slug}
-              targetDate={getTargetDate(asset.assetType)}
-              timerLabel={getTimerLabel(asset.assetType)}
+              targetDate={getTargetDate(asset)}
+              timerLabel={getTimerLabel(asset)}
             />
           ))}
         </div>
