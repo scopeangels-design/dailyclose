@@ -4,6 +4,7 @@ import { MarketAnalysis } from '@/components/market-analysis';
 import { getAssetData, ASSET_MAP, getAssetFromSlug } from '@/lib/data';
 import { getSessionTheme } from '@/lib/theme';
 import { Logo } from '@/components/logo';
+import { ArrowLeft } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 
@@ -86,17 +87,25 @@ export default async function SlugPage({ params }: SlugPageProps) {
           </div>
         </header>
 
-        {/* Main Content */}
-        <main className="container mx-auto px-4 py-8">
-          <div className="max-w-4xl mx-auto">
-            <div className="rounded-lg border border-border bg-card p-8 text-center">
-              <h2 className="text-2xl font-bold mb-4">{assetInfo.name} Daily Close</h2>
-              <p className="text-muted-foreground">
-                Data temporarily unavailable. Please refresh in a moment.
-              </p>
-            </div>
+      {/* Main Content */}
+      <main className="container mx-auto px-4 py-8">
+        <div className="max-w-4xl mx-auto">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 text-neutral-400 hover:text-white transition-colors mb-6"
+          >
+            <ArrowLeft size={18} />
+            <span>Back to Dashboard</span>
+          </Link>
+          
+          <div className="rounded-lg border border-border bg-card p-8 text-center">
+            <h2 className="text-2xl font-bold mb-4">{assetInfo.name} Daily Close</h2>
+            <p className="text-muted-foreground">
+              Data temporarily unavailable. Please refresh in a moment.
+            </p>
           </div>
-        </main>
+        </div>
+      </main>
       </div>
     );
   }
@@ -124,6 +133,14 @@ export default async function SlugPage({ params }: SlugPageProps) {
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8">
         <div className="max-w-4xl mx-auto">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 text-neutral-400 hover:text-white transition-colors mb-6"
+          >
+            <ArrowLeft size={18} />
+            <span>Back to Dashboard</span>
+          </Link>
+          
           <AssetCard
             name={assetInfo.name}
             price={data.price || null}

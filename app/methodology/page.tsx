@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/logo';
+import { ArrowLeft } from 'lucide-react';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -25,6 +26,14 @@ export default function MethodologyPage() {
 
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8 max-w-4xl">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2 text-neutral-400 hover:text-white transition-colors mb-6"
+        >
+          <ArrowLeft size={18} />
+          <span>Back to Dashboard</span>
+        </Link>
+        
         <h1 className="text-4xl font-bold mb-6 text-white">Daily Close Methodology</h1>
         
         <p className="text-neutral-400 text-lg mb-8 leading-relaxed">
