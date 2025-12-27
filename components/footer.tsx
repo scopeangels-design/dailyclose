@@ -24,6 +24,13 @@ export function Footer() {
         >
           Telegram
         </Link>
+        {' · '}
+        <Link
+          href="mailto:admin@dailyclose.com"
+          className="hover:text-white transition-colors"
+        >
+          Contact
+        </Link>
       </div>
     </footer>
   );
