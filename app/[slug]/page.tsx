@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { MarketAnalysis } from '@/components/market-analysis';
 import { getAssetData, ASSET_MAP, getAssetFromSlug } from '@/lib/data';
 import { getSessionTheme } from '@/lib/theme';
+import { Logo } from '@/components/logo';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 
@@ -74,11 +75,9 @@ export default async function SlugPage({ params }: SlugPageProps) {
     return (
       <div className="min-h-screen bg-[#0a0a0a]">
         {/* Header */}
-        <header className="relative z-10 border-b border-border/40">
-          <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-            <Link href="/" className="text-2xl font-semibold text-white tracking-tight hover:opacity-80 transition-opacity">
-              DailyClose
-            </Link>
+        <header className="relative z-10 w-full bg-black border-b border-neutral-800 h-20 md:h-24">
+          <div className="max-w-7xl mx-auto px-6 h-full flex items-center justify-between">
+            <Logo />
             <Button asChild variant="default">
               <Link href="https://t.me/DailyCloseBot" target="_blank" rel="noopener noreferrer">
                 Get Telegram Alerts
@@ -111,11 +110,9 @@ export default async function SlugPage({ params }: SlugPageProps) {
   return (
     <div className="min-h-screen bg-[#0a0a0a]">
       {/* Header */}
-      <header className="relative z-10 border-b border-border/40">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <Link href="/" className="text-2xl font-semibold text-white tracking-tight hover:opacity-80 transition-opacity">
-            DailyClose
-          </Link>
+      <header className="relative z-10 w-full bg-black border-b border-neutral-800 h-20 md:h-24">
+        <div className="max-w-7xl mx-auto px-6 h-full flex items-center justify-between">
+          <Logo />
           <Button asChild variant="default">
             <Link href="https://t.me/DailyCloseBot" target="_blank" rel="noopener noreferrer">
               Get Telegram Alerts

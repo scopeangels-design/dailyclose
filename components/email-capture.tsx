@@ -1,6 +1,7 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { subscribeToGetResponse } from '@/app/actions';
 
 function SubmitButton() {
@@ -18,7 +19,7 @@ function SubmitButton() {
 }
 
 export function EmailCapture() {
-  const [state, formAction] = useFormState(subscribeToGetResponse, null);
+  const [state, formAction] = useActionState(subscribeToGetResponse, null);
 
   return (
     <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-6 md:p-8">
