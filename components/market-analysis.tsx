@@ -1,6 +1,7 @@
 import { AssetType } from '@/lib/timer';
 import { SessionTheme } from '@/lib/theme';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import Link from 'next/link';
 
 interface MarketAnalysisProps {
   assetName: string;
@@ -47,7 +48,10 @@ export function MarketAnalysis({
           {getStatusDescription()} 
           The session state is determined by comparing the current price to the previous daily close. 
           A bullish session indicates the price is above the previous close, a bearish session indicates it is below, 
-          and a flat session indicates minimal change within 0.1%.
+          and a flat session indicates minimal change within 0.1%. Daily Close values are calculated using official market settlement rules — see our{' '}
+          <Link href="/methodology" className="text-blue-400 hover:text-blue-300 underline">
+            methodology
+          </Link>.
         </p>
       </div>
 

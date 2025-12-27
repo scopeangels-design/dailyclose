@@ -3,11 +3,13 @@ import { getYahooFinanceData, ASSET_MAP } from '@/lib/data';
 import { getSessionTheme } from '@/lib/theme';
 import { TimeframeCards } from '@/components/timeframe-cards';
 import { getMarketStatus } from '@/lib/timer';
+import { EmailCapture } from '@/components/email-capture';
+import { Footer } from '@/components/footer';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Daily Close - Your Source for Bitcoin and Altcoin Market Closes',
+  title: 'Daily Close - Your Source for Crypto and Global Market Closes',
   description: 'Cryptocurrency market hours run from 12:00 to 12:00 UTC and are open 24 hours a day, 365 days a year. Subscribe to the DailyClose market timers to never miss a close.',
 };
 
@@ -104,7 +106,15 @@ export default async function Home() {
             ))}
           </div>
         </section>
+
+        {/* Email Capture */}
+        <div className="mb-12">
+          <EmailCapture />
+        </div>
       </main>
+
+      {/* Footer */}
+      <Footer />
     </div>
   );
 }
