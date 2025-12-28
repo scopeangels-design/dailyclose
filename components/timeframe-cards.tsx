@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { AssetCard } from './asset-card';
 import { TimeframeToggle, Timeframe } from './timeframe-toggle';
-import { getNextWeeklyClose, getNextMonthlyClose, getTimer, AssetType, MarketStatus } from '@/lib/timer';
+import { getNextWeeklyClose, getNextMonthlyClose, getTimer, AssetType, MarketStatus, formatTargetTime } from '@/lib/timer';
 import { SessionTheme } from '@/lib/theme';
 
 interface AssetData {
@@ -34,9 +34,9 @@ export function TimeframeCards({ assets }: TimeframeCardsProps) {
       // Otherwise use default timer logic (for crypto)
       return undefined;
     } else if (timeframe === 'weekly') {
-      return getNextWeeklyClose();
+      return getNextWeeklyClose(asset.assetType);
     } else if (timeframe === 'monthly') {
-      return getNextMonthlyClose();
+      return getNextMonthlyClose(asset.assetType);
     }
     return undefined;
   };
@@ -55,6 +55,18 @@ export function TimeframeCards({ assets }: TimeframeCardsProps) {
       return 'Time until Monthly Close';
     }
     return undefined;
+  };
+
+  const getTargetTimeString = (asset: AssetData): string | undefined => {
+    const targetDate = getTargetDate(asset);
+    if (!targetDate) return undefined;
+    
+    // Determine timezone based on asset type
+    const timezone = asset.assetType === 'crypto' ? 'UTC' : 'America/New_York';
+    
+    // For monthly closes, show full date (month and day) to avoid confusion with weekly closes
+    const showDate = timeframe === 'monthly';
+    return formatTargetTime(targetDate, timezone, showDate);
   };
 
   const heroAsset = assets.find((a) => a.isHero);
@@ -80,6 +92,7 @@ export function TimeframeCards({ assets }: TimeframeCardsProps) {
             slug={heroAsset.slug}
             targetDate={getTargetDate(heroAsset)}
             timerLabel={getTimerLabel(heroAsset)}
+            targetTimeString={getTargetTimeString(heroAsset)}
           />
         </div>
       )}
@@ -99,6 +112,7 @@ export function TimeframeCards({ assets }: TimeframeCardsProps) {
               slug={asset.slug}
               targetDate={getTargetDate(asset)}
               timerLabel={getTimerLabel(asset)}
+              targetTimeString={getTargetTimeString(asset)}
             />
           ))}
         </div>

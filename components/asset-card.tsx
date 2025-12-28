@@ -15,6 +15,7 @@ interface AssetCardProps {
   slug?: string;
   targetDate?: Date;
   timerLabel?: string;
+  targetTimeString?: string;
 }
 
 export function AssetCard({ 
@@ -28,6 +29,7 @@ export function AssetCard({
   slug,
   targetDate,
   timerLabel,
+  targetTimeString,
 }: AssetCardProps) {
   const formatPrice = (value: number | null) => {
     if (value === null) return 'Loading...';
@@ -143,6 +145,11 @@ export function AssetCard({
               targetDate={targetDate}
               label={timerLabel}
             />
+            {targetTimeString && (
+              <div className="text-xs text-neutral-500 mt-1">
+                {targetTimeString}
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -221,6 +228,11 @@ export function AssetCard({
             targetDate={targetDate}
             label={timerLabel}
           />
+          {targetTimeString && (
+            <div className="text-xs text-neutral-500 mt-1">
+              {targetTimeString}
+            </div>
+          )}
         </div>
       </div>
     </div>

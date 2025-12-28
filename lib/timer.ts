@@ -1,5 +1,5 @@
 import { toZonedTime, fromZonedTime } from 'date-fns-tz';
-import { addDays, startOfDay, setHours, setMinutes, setSeconds, isWeekend, nextMonday, differenceInSeconds, nextSunday, endOfMonth, getDay } from 'date-fns';
+import { addDays, startOfDay, setHours, setMinutes, setSeconds, isWeekend, nextMonday, differenceInSeconds, nextSunday, endOfMonth, getDay, nextFriday, previousFriday, format } from 'date-fns';
 
 export type AssetType = 'crypto' | 'stock' | 'forex';
 
@@ -11,6 +11,39 @@ export interface TimerResult {
   seconds: number;
   isWeekend: boolean;
   isMarketClosed: boolean;
+}
+
+/**
+ * Format target time as a short string like 'Fri 16:00 ET' or 'Sun 23:59 UTC'
+ * @param date - The target date to format
+ * @param timezone - The timezone to format in ('UTC' or 'America/New_York')
+ * @param showDate - If true, includes month and day (e.g., 'Jan 31, 16:00 ET'). If false, shows day of week (e.g., 'Fri 16:00 ET')
+ */
+export function formatTargetTime(date: Date, timezone: string, showDate: boolean = false): string {
+  const zonedDate = toZonedTime(date, timezone);
+  
+  // Determine timezone abbreviation
+  let tzAbbr: string;
+  if (timezone === 'America/New_York') {
+    tzAbbr = 'ET';
+  } else if (timezone === 'UTC') {
+    tzAbbr = 'UTC';
+  } else {
+    // Fallback: use the timezone name
+    tzAbbr = timezone;
+  }
+  
+  if (showDate) {
+    // Format with month and day: 'MMM d, HH:mm z' (e.g., 'Jan 31, 16:00 ET')
+    const datePart = format(zonedDate, 'MMM d'); // Month abbreviation and day
+    const time = format(zonedDate, 'HH:mm'); // 24-hour format
+    return `${datePart}, ${time} ${tzAbbr}`;
+  } else {
+    // Format with day of week: 'EEE HH:mm z' (e.g., 'Fri 16:00 ET')
+    const dayName = format(zonedDate, 'EEE'); // Short day name (Mon, Tue, etc.)
+    const time = format(zonedDate, 'HH:mm'); // 24-hour format
+    return `${dayName} ${time} ${tzAbbr}`;
+  }
 }
 
 /**
@@ -168,81 +201,232 @@ export function getTimer(assetType: AssetType): TimerResult {
 }
 
 /**
- * Get the next weekly close (Sunday at 23:59:59 UTC)
+ * Get the next weekly close (asset-specific)
+ * - crypto: Next Sunday at 23:59:59 UTC
+ * - stock: Next Friday at 16:00 ET (America/New_York)
+ * - forex: Next Friday at 17:00 ET (America/New_York)
  */
-export function getNextWeeklyClose(): Date {
+export function getNextWeeklyClose(assetType: AssetType = 'crypto'): Date {
   const now = new Date();
-  const utcNow = toZonedTime(now, 'UTC');
   
-  // Get next Sunday
-  const nextSun = nextSunday(utcNow);
-  
-  // Set to 23:59:59 UTC
-  const weeklyClose = setSeconds(
-    setMinutes(
-      setHours(nextSun, 23),
-      59
-    ),
-    59
-  );
-  
-  // If today is Sunday and we've passed 23:59:59, get next Sunday
-  const weeklyCloseUtc = fromZonedTime(weeklyClose, 'UTC');
-  if (now >= weeklyCloseUtc) {
-    const nextWeekSun = nextSunday(addDays(utcNow, 1));
-    return fromZonedTime(
-      setSeconds(
-        setMinutes(
-          setHours(nextWeekSun, 23),
-          59
-        ),
+  if (assetType === 'stock') {
+    // Stock: Next Friday at 16:00 ET
+    const nyTime = toZonedTime(now, 'America/New_York');
+    const nyDate = startOfDay(nyTime);
+    const dayOfWeek = getDay(nyTime); // 0 = Sunday, 1 = Monday, ..., 5 = Friday, 6 = Saturday
+    
+    let targetFriday: Date;
+    if (dayOfWeek === 5) {
+      // Today is Friday - check if we've passed 16:00 ET
+      const todayClose = setMinutes(setHours(nyDate, 16), 0);
+      const todayCloseUtc = fromZonedTime(todayClose, 'America/New_York');
+      if (now >= todayCloseUtc) {
+        // Already passed today's close, get next Friday
+        targetFriday = nextFriday(nyDate);
+      } else {
+        // Use today's close
+        targetFriday = nyDate;
+      }
+    } else {
+      // Get next Friday
+      targetFriday = nextFriday(nyDate);
+    }
+    
+    const fridayClose = setMinutes(setHours(startOfDay(targetFriday), 16), 0);
+    return fromZonedTime(fridayClose, 'America/New_York');
+  } else if (assetType === 'forex') {
+    // Forex: Next Friday at 17:00 ET
+    const nyTime = toZonedTime(now, 'America/New_York');
+    const nyDate = startOfDay(nyTime);
+    const dayOfWeek = getDay(nyTime);
+    
+    let targetFriday: Date;
+    if (dayOfWeek === 5) {
+      // Today is Friday - check if we've passed 17:00 ET
+      const todayClose = setMinutes(setHours(nyDate, 17), 0);
+      const todayCloseUtc = fromZonedTime(todayClose, 'America/New_York');
+      if (now >= todayCloseUtc) {
+        // Already passed today's close, get next Friday
+        targetFriday = nextFriday(nyDate);
+      } else {
+        // Use today's close
+        targetFriday = nyDate;
+      }
+    } else {
+      // Get next Friday
+      targetFriday = nextFriday(nyDate);
+    }
+    
+    const fridayClose = setMinutes(setHours(startOfDay(targetFriday), 17), 0);
+    return fromZonedTime(fridayClose, 'America/New_York');
+  } else {
+    // Crypto: Next Sunday at 23:59:59 UTC
+    const utcNow = toZonedTime(now, 'UTC');
+    const dayOfWeek = getDay(utcNow);
+    
+    let targetSunday: Date;
+    if (dayOfWeek === 0) {
+      // Today is Sunday - check if we've passed 23:59:59
+      const todayEnd = setSeconds(
+        setMinutes(setHours(startOfDay(utcNow), 23), 59),
         59
-      ),
-      'UTC'
+      );
+      const todayEndUtc = fromZonedTime(todayEnd, 'UTC');
+      if (now >= todayEndUtc) {
+        // Already passed today's end, get next Sunday
+        targetSunday = nextSunday(addDays(utcNow, 1));
+      } else {
+        // Use today
+        targetSunday = startOfDay(utcNow);
+      }
+    } else {
+      // Get next Sunday
+      targetSunday = startOfDay(nextSunday(utcNow));
+    }
+    
+    const sundayEnd = setSeconds(
+      setMinutes(setHours(targetSunday, 23), 59),
+      59
     );
+    return fromZonedTime(sundayEnd, 'UTC');
   }
-  
-  return weeklyCloseUtc;
 }
 
 /**
- * Get the next monthly close (last second of current month, UTC)
+ * Get the next monthly close (asset-specific)
+ * - crypto: Last day of month at 23:59:59 UTC
+ * - stock: Last business day of month at 16:00 ET (America/New_York)
+ * - forex: Last business day of month at 17:00 ET (America/New_York)
  */
-export function getNextMonthlyClose(): Date {
+export function getNextMonthlyClose(assetType: AssetType = 'crypto'): Date {
   const now = new Date();
-  const utcNow = toZonedTime(now, 'UTC');
   
-  // Get end of current month
-  const monthEnd = endOfMonth(utcNow);
-  
-  // Set to 23:59:59 UTC
-  const monthlyClose = setSeconds(
-    setMinutes(
-      setHours(monthEnd, 23),
-      59
-    ),
-    59
-  );
-  
-  const monthlyCloseUtc = fromZonedTime(monthlyClose, 'UTC');
-  
-  // If we've passed the end of this month, get next month's end
-  if (now >= monthlyCloseUtc) {
-    const nextMonth = addDays(monthEnd, 1);
-    const nextMonthEnd = endOfMonth(nextMonth);
-    return fromZonedTime(
-      setSeconds(
-        setMinutes(
-          setHours(nextMonthEnd, 23),
-          59
-        ),
+  if (assetType === 'stock') {
+    // Stock: Last business day of month at 16:00 ET
+    const nyTime = toZonedTime(now, 'America/New_York');
+    const nyDate = startOfDay(nyTime);
+    
+    // Get end of current month in NY timezone
+    const monthEnd = endOfMonth(nyDate);
+    const monthEndDay = getDay(monthEnd); // 0 = Sunday, 6 = Saturday
+    
+    // Find last business day (Friday = 5)
+    let lastBusinessDay: Date;
+    if (monthEndDay === 0) {
+      // Month ends on Sunday, go back 2 days to Friday
+      lastBusinessDay = addDays(monthEnd, -2);
+    } else if (monthEndDay === 6) {
+      // Month ends on Saturday, go back 1 day to Friday
+      lastBusinessDay = addDays(monthEnd, -1);
+    } else {
+      // Month ends on a weekday, use that day
+      lastBusinessDay = monthEnd;
+    }
+    
+    const monthlyClose = setMinutes(setHours(startOfDay(lastBusinessDay), 16), 0);
+    const monthlyCloseUtc = fromZonedTime(monthlyClose, 'America/New_York');
+    
+    // If we've passed this month's close, get next month's last business day
+    if (now >= monthlyCloseUtc) {
+      const nextMonth = addDays(monthEnd, 1);
+      const nextMonthEnd = endOfMonth(nextMonth);
+      const nextMonthEndDay = getDay(nextMonthEnd);
+      
+      let nextLastBusinessDay: Date;
+      if (nextMonthEndDay === 0) {
+        nextLastBusinessDay = addDays(nextMonthEnd, -2);
+      } else if (nextMonthEndDay === 6) {
+        nextLastBusinessDay = addDays(nextMonthEnd, -1);
+      } else {
+        nextLastBusinessDay = nextMonthEnd;
+      }
+      
+      const nextMonthlyClose = setMinutes(setHours(startOfDay(nextLastBusinessDay), 16), 0);
+      return fromZonedTime(nextMonthlyClose, 'America/New_York');
+    }
+    
+    return monthlyCloseUtc;
+  } else if (assetType === 'forex') {
+    // Forex: Last business day of month at 17:00 ET
+    const nyTime = toZonedTime(now, 'America/New_York');
+    const nyDate = startOfDay(nyTime);
+    
+    // Get end of current month in NY timezone
+    const monthEnd = endOfMonth(nyDate);
+    const monthEndDay = getDay(monthEnd);
+    
+    // Find last business day (Friday = 5)
+    let lastBusinessDay: Date;
+    if (monthEndDay === 0) {
+      // Month ends on Sunday, go back 2 days to Friday
+      lastBusinessDay = addDays(monthEnd, -2);
+    } else if (monthEndDay === 6) {
+      // Month ends on Saturday, go back 1 day to Friday
+      lastBusinessDay = addDays(monthEnd, -1);
+    } else {
+      // Month ends on a weekday, use that day
+      lastBusinessDay = monthEnd;
+    }
+    
+    const monthlyClose = setMinutes(setHours(startOfDay(lastBusinessDay), 17), 0);
+    const monthlyCloseUtc = fromZonedTime(monthlyClose, 'America/New_York');
+    
+    // If we've passed this month's close, get next month's last business day
+    if (now >= monthlyCloseUtc) {
+      const nextMonth = addDays(monthEnd, 1);
+      const nextMonthEnd = endOfMonth(nextMonth);
+      const nextMonthEndDay = getDay(nextMonthEnd);
+      
+      let nextLastBusinessDay: Date;
+      if (nextMonthEndDay === 0) {
+        nextLastBusinessDay = addDays(nextMonthEnd, -2);
+      } else if (nextMonthEndDay === 6) {
+        nextLastBusinessDay = addDays(nextMonthEnd, -1);
+      } else {
+        nextLastBusinessDay = nextMonthEnd;
+      }
+      
+      const nextMonthlyClose = setMinutes(setHours(startOfDay(nextLastBusinessDay), 17), 0);
+      return fromZonedTime(nextMonthlyClose, 'America/New_York');
+    }
+    
+    return monthlyCloseUtc;
+  } else {
+    // Crypto: Last day of month at 23:59:59 UTC
+    const utcNow = toZonedTime(now, 'UTC');
+    
+    // Get end of current month
+    const monthEnd = endOfMonth(utcNow);
+    
+    // Set to 23:59:59 UTC
+    const monthlyClose = setSeconds(
+      setMinutes(
+        setHours(monthEnd, 23),
         59
       ),
-      'UTC'
+      59
     );
+    
+    const monthlyCloseUtc = fromZonedTime(monthlyClose, 'UTC');
+    
+    // If we've passed the end of this month, get next month's end
+    if (now >= monthlyCloseUtc) {
+      const nextMonth = addDays(monthEnd, 1);
+      const nextMonthEnd = endOfMonth(nextMonth);
+      return fromZonedTime(
+        setSeconds(
+          setMinutes(
+            setHours(nextMonthEnd, 23),
+            59
+          ),
+          59
+        ),
+        'UTC'
+      );
+    }
+    
+    return monthlyCloseUtc;
   }
-  
-  return monthlyCloseUtc;
 }
 
 /**
