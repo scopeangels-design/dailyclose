@@ -41,7 +41,7 @@ export function ShareButton({
   const handleShare = async () => {
     const sessionPctFormatted = formatPercent(sessionPct);
     const priceFormatted = formatPrice(price);
-    const url = `https://www.thedailyclose.com/${slug}`;
+    const url = `https://dailyclose.com/${slug}`;
     
     const shareText = `${name} Daily Close: ${priceFormatted} (${sessionPctFormatted}% vs prev close, ${sessionLabel}). Track official closes: ${url}`;
 

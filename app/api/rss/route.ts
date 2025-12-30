@@ -103,7 +103,7 @@ export async function GET() {
           </tr>
         </table>
         <p style="margin-top: 20px; text-align: center;">
-          <a href="https://thedailyclose.com" style="color: #0066cc; text-decoration: none;">Visit The Daily Close</a>
+          <a href="https://dailyclose.com" style="color: #0066cc; text-decoration: none;">Visit The Daily Close</a>
         </p>
       ]]>`;
 
@@ -112,14 +112,14 @@ export async function GET() {
 <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
   <channel>
     <title>${channelTitle}</title>
-    <link>https://thedailyclose.com</link>
+    <link>https://dailyclose.com</link>
     <description>${channelDescription}</description>
     <language>en-us</language>
     <lastBuildDate>${rssDate}</lastBuildDate>
     <pubDate>${rssDate}</pubDate>
     <item>
       <title>${itemTitle}</title>
-      <link>https://thedailyclose.com</link>
+      <link>https://dailyclose.com</link>
       <guid isPermaLink="false">${guid}</guid>
       <pubDate>${rssDate}</pubDate>
       <description>${description}</description>
@@ -147,7 +147,7 @@ export async function GET() {
 <rss version="2.0">
   <channel>
     <title>${errorTitle}</title>
-    <link>https://thedailyclose.com</link>
+    <link>https://dailyclose.com</link>
     <description>${errorDescription}</description>
     <item>
       <title>${errorItemTitle}</title>
