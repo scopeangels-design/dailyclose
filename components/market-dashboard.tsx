@@ -3,11 +3,12 @@
 import { useState } from 'react';
 import { AssetCard } from './asset-card';
 import { TimeframeToggle, Timeframe } from './timeframe-toggle';
-import { getNextWeeklyClose, getNextMonthlyClose, AssetType, MarketStatus, formatTargetTime } from '@/lib/timer';
+import { getNextWeeklyClose, getNextMonthlyClose, AssetType, MarketStatus, formatTargetTime, getTimer } from '@/lib/timer';
 import { getSessionTheme } from '@/lib/theme';
 import { getMarketStatus } from '@/lib/timer';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { ASSET_MAP } from '@/lib/data';
+import { Timer } from './timer';
 
 interface AssetData {
   name: string;
@@ -67,7 +68,7 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
     return formatTargetTime(targetDate, timezone, showDate);
   };
 
-  const renderAssetGrid = (assets: AssetData[]) => {
+  const renderAssetGrid = (assets: AssetData[], hideTimers: boolean = false) => {
     if (assets.length === 0) return null;
 
     const heroAsset = assets.find((a) => a.isHero);
@@ -89,6 +90,7 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
               targetDate={getTargetDate(heroAsset)}
               timerLabel={getTimerLabel(heroAsset)}
               targetTimeString={getTargetTimeString(heroAsset)}
+              hideTimer={hideTimers}
             />
           </div>
         )}
@@ -108,12 +110,57 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
                 targetDate={getTargetDate(asset)}
                 timerLabel={getTimerLabel(asset)}
                 targetTimeString={getTargetTimeString(asset)}
+                hideTimer={hideTimers}
               />
             ))}
           </div>
         )}
       </>
     );
+  };
+
+  // Get global timer for Crypto tab
+  const getCryptoGlobalTimer = () => {
+    if (timeframe === 'daily') {
+      const cryptoTimer = getTimer('crypto');
+      return {
+        targetDate: cryptoTimer.targetTime,
+        label: 'Time until Daily Close (UTC)',
+      };
+    } else if (timeframe === 'weekly') {
+      return {
+        targetDate: getNextWeeklyClose('crypto'),
+        label: 'Time until Weekly Close',
+      };
+    } else if (timeframe === 'monthly') {
+      return {
+        targetDate: getNextMonthlyClose('crypto'),
+        label: 'Time until Monthly Close',
+      };
+    }
+    return null;
+  };
+
+  // Get global timer for Mag 7 tab
+  const getMag7GlobalTimer = () => {
+    if (timeframe === 'daily') {
+      const stockStatus = getMarketStatus('stock');
+      return {
+        targetDate: stockStatus.target,
+        label: stockStatus.label,
+      };
+    } else if (timeframe === 'weekly') {
+      return {
+        targetDate: getNextWeeklyClose('stock'),
+        label: 'Time until Weekly Close',
+      };
+    } else if (timeframe === 'monthly') {
+      return {
+        targetDate: getNextMonthlyClose('stock'),
+        label: 'Time until Monthly Close',
+      };
+    }
+    return null;
   };
 
   return (
@@ -130,15 +177,55 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
         </TabsList>
 
         <TabsContent value="crypto">
-          {renderAssetGrid(cryptoAssets)}
+          {(() => {
+            const globalTimer = getCryptoGlobalTimer();
+            return (
+              <>
+                {globalTimer && (
+                  <div className="mb-6 p-4 bg-neutral-900/50 border border-neutral-800 rounded-lg">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                      <h3 className="text-lg font-semibold text-white">Crypto Market Closes in:</h3>
+                      <Timer
+                        assetType="crypto"
+                        showLabel={false}
+                        targetDate={globalTimer.targetDate}
+                        label={globalTimer.label}
+                      />
+                    </div>
+                  </div>
+                )}
+                {renderAssetGrid(cryptoAssets, true)}
+              </>
+            );
+          })()}
         </TabsContent>
 
         <TabsContent value="mag7">
-          {renderAssetGrid(mag7Assets)}
+          {(() => {
+            const globalTimer = getMag7GlobalTimer();
+            return (
+              <>
+                {globalTimer && (
+                  <div className="mb-6 p-4 bg-neutral-900/50 border border-neutral-800 rounded-lg">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                      <h3 className="text-lg font-semibold text-white">NYSE/Nasdaq Closes in:</h3>
+                      <Timer
+                        assetType="stock"
+                        showLabel={false}
+                        targetDate={globalTimer.targetDate}
+                        label={globalTimer.label}
+                      />
+                    </div>
+                  </div>
+                )}
+                {renderAssetGrid(mag7Assets, true)}
+              </>
+            );
+          })()}
         </TabsContent>
 
         <TabsContent value="macro">
-          {renderAssetGrid(macroAssets)}
+          {renderAssetGrid(macroAssets, false)}
         </TabsContent>
       </Tabs>
     </div>

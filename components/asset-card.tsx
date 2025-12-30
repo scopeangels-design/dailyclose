@@ -16,6 +16,7 @@ interface AssetCardProps {
   targetDate?: Date;
   timerLabel?: string;
   targetTimeString?: string;
+  hideTimer?: boolean;
 }
 
 export function AssetCard({ 
@@ -30,6 +31,7 @@ export function AssetCard({
   targetDate,
   timerLabel,
   targetTimeString,
+  hideTimer = false,
 }: AssetCardProps) {
   const formatPrice = (value: number | null) => {
     if (value === null) return 'Loading...';
@@ -138,19 +140,21 @@ export function AssetCard({
             </div>
           </div>
           
-          <div className="mt-6">
-            <Timer 
-              assetType={assetType} 
-              showLabel={true}
-              targetDate={targetDate}
-              label={timerLabel}
-            />
-            {targetTimeString && (
-              <div className="text-xs text-neutral-500 mt-1">
-                {targetTimeString}
-              </div>
-            )}
-          </div>
+          {!hideTimer && (
+            <div className="mt-6">
+              <Timer 
+                assetType={assetType} 
+                showLabel={true}
+                targetDate={targetDate}
+                label={timerLabel}
+              />
+              {targetTimeString && (
+                <div className="text-xs text-neutral-500 mt-1">
+                  {targetTimeString}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     );
@@ -221,17 +225,21 @@ export function AssetCard({
           <div className={`inline-block px-2 py-1 rounded-md text-xs font-semibold mb-2 ${theme.chip}`}>
             {getStatusText()}
           </div>
-          <Timer 
-            assetType={assetType} 
-            className="text-2xl" 
-            showLabel={true}
-            targetDate={targetDate}
-            label={timerLabel}
-          />
-          {targetTimeString && (
-            <div className="text-xs text-neutral-500 mt-1">
-              {targetTimeString}
-            </div>
+          {!hideTimer && (
+            <>
+              <Timer 
+                assetType={assetType} 
+                className="text-2xl" 
+                showLabel={true}
+                targetDate={targetDate}
+                label={timerLabel}
+              />
+              {targetTimeString && (
+                <div className="text-xs text-neutral-500 mt-1">
+                  {targetTimeString}
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>

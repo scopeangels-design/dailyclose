@@ -17,6 +17,7 @@ export const metadata: Metadata = {
 export default async function Home() {
   // Define asset categories
   const cryptoAssets = ['bitcoin', 'ethereum', 'solana', 'cardano', 'xrp', 'link', 'bnb', 'doge'];
+  // Mag 7 sorted by volatility: NVDA, TSLA, MSFT, AAPL, GOOGL, AMZN, META
   const mag7Assets = ['nvda', 'tsla', 'msft', 'aapl', 'googl', 'amzn', 'meta'];
   const macroAssets = ['spy', 'dxy', 'gold', 'silver'];
 
