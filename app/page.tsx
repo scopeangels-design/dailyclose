@@ -6,6 +6,7 @@ import { getMarketStatus } from '@/lib/timer';
 import { EmailCapture } from '@/components/email-capture';
 import { Footer } from '@/components/footer';
 import { Logo } from '@/components/logo';
+import { FeaturedGrid } from '@/components/featured-grid';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 
@@ -15,14 +16,17 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  // Define asset categories
-  const cryptoAssets = ['bitcoin', 'ethereum', 'solana', 'cardano', 'xrp', 'link', 'bnb', 'doge'];
+  // Featured Big 4 assets (always visible at top)
+  const featuredAssets = ['bitcoin', 'spy', 'dxy', 'gold'];
+  
+  // Define asset categories (excluding featured assets to avoid duplicates)
+  const cryptoAssets = ['ethereum', 'solana', 'cardano', 'xrp', 'link', 'bnb', 'doge'];
   // Mag 7 sorted by volatility: NVDA, TSLA, MSFT, AAPL, GOOGL, AMZN, META
   const mag7Assets = ['nvda', 'tsla', 'msft', 'aapl', 'googl', 'amzn', 'meta'];
-  const macroAssets = ['spy', 'dxy', 'gold', 'silver'];
+  const macroAssets = ['silver']; // Gold is in featured, so only Silver here
 
   // Fetch all asset data in parallel
-  const allAssetKeys = [...cryptoAssets, ...mag7Assets, ...macroAssets];
+  const allAssetKeys = [...featuredAssets, ...cryptoAssets, ...mag7Assets, ...macroAssets];
   const assetDataPromises = allAssetKeys.map(key => {
     const asset = ASSET_MAP[key];
     if (!asset) return null;
@@ -49,6 +53,9 @@ export default async function Home() {
       marketStatusInfo = getMarketStatus('stock');
     } else if (key === 'dxy') {
       marketStatusInfo = getMarketStatus('dxy');
+    } else if (key === 'gold' && asset.type === 'commodity') {
+      // Gold futures use stock market hours
+      marketStatusInfo = getMarketStatus('stock');
     }
 
     return {
@@ -64,6 +71,9 @@ export default async function Home() {
     };
   };
 
+  // Process featured assets (Big 4) - all as hero cards with timers
+  const featuredData = featuredAssets.map(key => processAsset(key, false)).filter(Boolean);
+  
   // Organize assets by category
   const cryptoData = cryptoAssets.map((key, index) => processAsset(key, index === 0)).filter(Boolean);
   const mag7Data = mag7Assets.map((key, index) => processAsset(key, index === 0)).filter(Boolean);
@@ -85,6 +95,10 @@ export default async function Home() {
 
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8">
+        {/* Featured Big 4 Grid - Always visible at top */}
+        <FeaturedGrid assets={featuredData as any} />
+
+        {/* Market Dashboard Tabs - Below featured grid */}
         <MarketDashboard
           cryptoAssets={cryptoData as any}
           mag7Assets={mag7Data as any}
