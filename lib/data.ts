@@ -175,19 +175,18 @@ export const ASSET_MAP: Record<string, { symbol: string; name: string; type: 'cr
   silver: { symbol: 'SI=F', name: 'Silver', type: 'commodity', slug: 'silver-daily-close' },
 };
 
-// Helper function to extract asset from slug (removes '-daily-close' suffix)
+// Helper function to extract asset key from slug
 export function getAssetFromSlug(slug: string): string | null {
   // Only process slugs that end with '-daily-close'
   if (!slug.endsWith('-daily-close')) {
     return null;
   }
   
-  // Remove '-daily-close' suffix and convert to lowercase
-  const assetName = slug.replace(/-daily-close$/, '').toLowerCase();
+  // Find asset by matching slug
+  const assetEntry = Object.entries(ASSET_MAP).find(([_, asset]) => asset.slug === slug);
   
-  // Check if asset exists in map
-  if (ASSET_MAP[assetName]) {
-    return assetName;
+  if (assetEntry) {
+    return assetEntry[0]; // Return the key (e.g., 'aapl', 'msft')
   }
   
   return null;

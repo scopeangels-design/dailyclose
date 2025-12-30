@@ -7,14 +7,15 @@ import { Logo } from '@/components/logo';
 import { ArrowLeft } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
+import { ASSET_DESCRIPTIONS } from '@/lib/constants';
 
 interface SlugPageProps {
   params: Promise<{ slug: string }>;
 }
 
 export async function generateStaticParams() {
-  return Object.keys(ASSET_MAP).map((asset) => ({
-    slug: `${asset}-daily-close`,
+  return Object.values(ASSET_MAP).map((asset) => ({
+    slug: asset.slug,
   }));
 }
 
@@ -36,16 +37,20 @@ export async function generateMetadata({ params }: SlugPageProps) {
   }
   
   const assetInfo = ASSET_MAP[assetName];
-  
+
   if (!assetInfo) {
     return {
       title: 'Asset Not Found - Daily Close',
     };
   }
 
+  // Get SEO description if available, otherwise use default
+  const seoDescription = ASSET_DESCRIPTIONS[assetInfo.symbol] || 
+    `Track ${assetInfo.name} market closes and never miss a daily close. Cryptocurrency market hours run from 12:00 to 12:00 UTC and are open 24 hours a day, 365 days a year.`;
+
   return {
     title: `${assetInfo.name} Daily Close - Daily Close`,
-    description: `Track ${assetInfo.name} market closes and never miss a daily close. Cryptocurrency market hours run from 12:00 to 12:00 UTC and are open 24 hours a day, 365 days a year.`,
+    description: seoDescription,
   };
 }
 
@@ -147,14 +152,23 @@ export default async function SlugPage({ params }: SlugPageProps) {
             change24h={data.change24h || null}
             prevClose={prevClose}
             marketStatus={sessionTheme}
-            assetType={assetInfo.type}
+            assetType={assetInfo.type === 'commodity' ? 'stock' : assetInfo.type as 'crypto' | 'stock' | 'forex'}
             isHero={true}
             slug={assetInfo.slug}
           />
+
+          {/* SEO Description */}
+          {ASSET_DESCRIPTIONS[assetInfo.symbol] && (
+            <div className="mt-8 mb-6">
+              <p className="text-neutral-400 leading-relaxed text-base">
+                {ASSET_DESCRIPTIONS[assetInfo.symbol]}
+              </p>
+            </div>
+          )}
           
           <MarketAnalysis
             assetName={assetInfo.name}
-            assetType={assetInfo.type}
+            assetType={assetInfo.type === 'commodity' ? 'stock' : assetInfo.type as 'crypto' | 'stock' | 'forex'}
             currentPrice={data.price || null}
             prevClose={prevClose}
             marketStatus={sessionTheme}
