@@ -123,13 +123,11 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
       </div>
 
       <Tabs defaultValue="crypto" className="w-full">
-        <div className="w-full overflow-x-auto mb-8 scrollbar-hide">
-          <TabsList className="inline-flex min-w-max md:grid md:w-full md:grid-cols-3">
-            <TabsTrigger value="crypto" className="whitespace-nowrap">Crypto</TabsTrigger>
-            <TabsTrigger value="mag7" className="whitespace-nowrap">Mag 7</TabsTrigger>
-            <TabsTrigger value="macro" className="whitespace-nowrap">Macro</TabsTrigger>
-          </TabsList>
-        </div>
+        <TabsList className="mb-8">
+          <TabsTrigger value="crypto">Crypto</TabsTrigger>
+          <TabsTrigger value="mag7">Mag 7</TabsTrigger>
+          <TabsTrigger value="macro">Macro</TabsTrigger>
+        </TabsList>
 
         <TabsContent value="crypto">
           {renderAssetGrid(cryptoAssets)}
