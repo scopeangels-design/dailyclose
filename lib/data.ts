@@ -156,6 +156,9 @@ export const ASSET_MAP: Record<string, { symbol: string; name: string; type: 'cr
   solana: { symbol: 'SOL-USD', name: 'Solana', type: 'crypto', slug: 'solana-daily-close' },
   cardano: { symbol: 'ADA-USD', name: 'Cardano', type: 'crypto', slug: 'cardano-daily-close' },
   xrp: { symbol: 'XRP-USD', name: 'XRP', type: 'crypto', slug: 'xrp-daily-close' },
+  link: { symbol: 'LINK-USD', name: 'Chainlink', type: 'crypto', slug: 'link-daily-close' },
+  bnb: { symbol: 'BNB-USD', name: 'BNB', type: 'crypto', slug: 'bnb-daily-close' },
+  doge: { symbol: 'DOGE-USD', name: 'Dogecoin', type: 'crypto', slug: 'doge-daily-close' },
   spy: { symbol: 'SPY', name: 'S&P 500', type: 'stock', slug: 'spy-daily-close' },
   dxy: { symbol: 'DX-Y.NYB', name: 'Dollar Index', type: 'forex', slug: 'dxy-daily-close' },
 };

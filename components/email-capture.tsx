@@ -13,7 +13,7 @@ function SubmitButton() {
       disabled={pending}
       className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-6 py-2 rounded-lg transition-colors disabled:opacity-50"
     >
-      {pending ? 'Subscribing...' : 'Subscribe'}
+      {pending ? 'Joining...' : 'Join Waitlist'}
     </button>
   );
 }
@@ -26,11 +26,11 @@ export function EmailCapture() {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         {/* Left side - Content */}
         <div className="flex-1">
-          <h3 className="text-xl font-bold text-white">
-            Don't get wrecked. Get the official close.
-          </h3>
+          <h2 className="text-xl font-bold text-white">
+            Institutional grade data for the retail trader.
+          </h2>
           <p className="text-neutral-400 mt-2">
-            Daily UTC closes delivered to your inbox.
+            We are currently in private beta. Join the waitlist to get notified when we go live.
           </p>
         </div>
 
@@ -40,7 +40,7 @@ export function EmailCapture() {
             <input
               type="email"
               name="email"
-              placeholder="Enter your email"
+              placeholder="Enter your email..."
               required
               className="bg-neutral-950 border border-neutral-800 text-white rounded-lg px-4 py-2 w-full md:w-64 focus:ring-2 focus:ring-blue-600 outline-none"
             />
