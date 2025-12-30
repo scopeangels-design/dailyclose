@@ -2,6 +2,18 @@ import { NextResponse } from 'next/server';
 import { getYahooFinanceData } from '@/lib/data';
 import { format } from 'date-fns';
 
+/**
+ * Escape XML special characters to prevent parsing errors
+ */
+function escapeXml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/'/g, '&apos;')
+    .replace(/"/g, '&quot;');
+}
+
 export async function GET() {
   try {
     // Fetch data for Bitcoin, S&P 500, and DXY
@@ -60,22 +72,14 @@ export async function GET() {
     const dxyChange = dxyData?.change24h || null;
     const dxyClose = dxyData?.prevClose || null;
 
-    // Generate RSS XML
-    const rssXml = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
-  <channel>
-    <title>The Daily Close</title>
-    <link>https://thedailyclose.com</link>
-    <description>Daily market closes for Bitcoin, S&P 500, and Dollar Index</description>
-    <language>en-us</language>
-    <lastBuildDate>${rssDate}</lastBuildDate>
-    <pubDate>${rssDate}</pubDate>
-    <item>
-      <title>Market Close for ${displayDate}</title>
-      <link>https://thedailyclose.com</link>
-      <guid isPermaLink="false">${displayDate}</guid>
-      <pubDate>${rssDate}</pubDate>
-      <description><![CDATA[
+    // Escape XML for plain text fields
+    const channelTitle = escapeXml('The Daily Close');
+    const channelDescription = escapeXml('Daily market closes for Bitcoin, S&P 500, and Dollar Index');
+    const itemTitle = escapeXml(`Market Close for ${displayDate}`);
+    const guid = escapeXml(displayDate);
+
+    // HTML description (inside CDATA - no escaping needed for HTML tags or &)
+    const description = `<![CDATA[
         <table style="width: 100%; border-collapse: collapse; font-family: Arial, sans-serif;">
           <tr style="background-color: #f5f5f5;">
             <th style="padding: 10px; text-align: left; border-bottom: 2px solid #ddd;">Asset</th>
@@ -101,7 +105,24 @@ export async function GET() {
         <p style="margin-top: 20px; text-align: center;">
           <a href="https://thedailyclose.com" style="color: #0066cc; text-decoration: none;">Visit The Daily Close</a>
         </p>
-      ]]></description>
+      ]]>`;
+
+    // Generate RSS XML
+    const rssXml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>${channelTitle}</title>
+    <link>https://thedailyclose.com</link>
+    <description>${channelDescription}</description>
+    <language>en-us</language>
+    <lastBuildDate>${rssDate}</lastBuildDate>
+    <pubDate>${rssDate}</pubDate>
+    <item>
+      <title>${itemTitle}</title>
+      <link>https://thedailyclose.com</link>
+      <guid isPermaLink="false">${guid}</guid>
+      <pubDate>${rssDate}</pubDate>
+      <description>${description}</description>
     </item>
   </channel>
 </rss>`;
@@ -116,16 +137,21 @@ export async function GET() {
   } catch (error) {
     console.error('[RSS] Error generating feed:', error);
     
-    // Return a minimal RSS feed on error
+    // Return a minimal RSS feed on error (with escaped XML)
+    const errorTitle = escapeXml('The Daily Close');
+    const errorDescription = escapeXml('Daily market closes for Bitcoin, S&P 500, and Dollar Index');
+    const errorItemTitle = escapeXml('Error Loading Data');
+    const errorItemDescription = escapeXml('Unable to fetch market data at this time. Please try again later.');
+    
     const errorRss = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
-    <title>The Daily Close</title>
+    <title>${errorTitle}</title>
     <link>https://thedailyclose.com</link>
-    <description>Daily market closes for Bitcoin, S&P 500, and Dollar Index</description>
+    <description>${errorDescription}</description>
     <item>
-      <title>Error Loading Data</title>
-      <description>Unable to fetch market data at this time. Please try again later.</description>
+      <title>${errorItemTitle}</title>
+      <description>${errorItemDescription}</description>
     </item>
   </channel>
 </rss>`;
