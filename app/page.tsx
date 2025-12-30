@@ -1,12 +1,12 @@
 import { Button } from '@/components/ui/button';
 import { getYahooFinanceData, ASSET_MAP } from '@/lib/data';
-import { getSessionTheme } from '@/lib/theme';
 import { MarketDashboard } from '@/components/market-dashboard';
-import { getMarketStatus } from '@/lib/timer';
 import { EmailCapture } from '@/components/email-capture';
 import { Footer } from '@/components/footer';
 import { Logo } from '@/components/logo';
 import { FeaturedGrid } from '@/components/featured-grid';
+import { processAssetData } from '@/lib/asset-processor';
+import type { AssetResult } from '@/lib/types';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 
@@ -23,61 +23,39 @@ export default async function Home() {
   const cryptoAssets = ['ethereum', 'solana', 'cardano', 'xrp', 'link', 'bnb', 'doge'];
   // Mag 7 sorted by volatility: NVDA, TSLA, MSFT, AAPL, GOOGL, AMZN, META
   const mag7Assets = ['nvda', 'tsla', 'msft', 'aapl', 'googl', 'amzn', 'meta'];
-  const macroAssets = ['silver']; // Gold is in featured, so only Silver here
+  // Macro: Include Big 4 (SPX, DXY, Gold) + Silver + new assets (Crude Oil, 10-Year Treasury, VIX)
+  const macroAssets = ['spy', 'dxy', 'gold', 'silver', 'crude', 'tnx', 'vix'];
 
   // Fetch all asset data in parallel
   const allAssetKeys = [...featuredAssets, ...cryptoAssets, ...mag7Assets, ...macroAssets];
-  const assetDataPromises = allAssetKeys.map(key => {
+  const assetDataPromises = allAssetKeys.map(async (key): Promise<AssetResult | null> => {
     const asset = ASSET_MAP[key];
     if (!asset) return null;
-    return getYahooFinanceData(asset.symbol, asset.type === 'crypto').then(data => ({
+    const data = await getYahooFinanceData(asset.symbol, asset.type === 'crypto');
+    return {
       key,
       asset,
       data,
-    }));
+    };
   });
 
   const assetResults = await Promise.all(assetDataPromises);
 
-  // Helper function to process asset data
-  const processAsset = (key: string, isHero: boolean = false) => {
-    const result = assetResults.find(r => r?.key === key);
-    if (!result) return null;
-
-    const { asset, data } = result;
-    const prevClose = data?.prevClose || null;
-    const theme = getSessionTheme(data?.price || null, prevClose);
-    
-    let marketStatusInfo = undefined;
-    if (asset.type === 'stock' && (key === 'spy' || mag7Assets.includes(key))) {
-      marketStatusInfo = getMarketStatus('stock');
-    } else if (key === 'dxy') {
-      marketStatusInfo = getMarketStatus('dxy');
-    } else if (key === 'gold' && asset.type === 'commodity') {
-      // Gold futures use stock market hours
-      marketStatusInfo = getMarketStatus('stock');
-    }
-
-    return {
-      name: asset.name,
-      price: data?.price || null,
-      change24h: data?.change24h || null,
-      prevClose,
-      marketStatus: theme,
-      assetType: asset.type === 'commodity' ? 'stock' : asset.type as 'crypto' | 'stock' | 'forex',
-      slug: asset.slug,
-      isHero,
-      marketStatusInfo,
-    };
-  };
-
   // Process featured assets (Big 4) - all as hero cards with timers
-  const featuredData = featuredAssets.map(key => processAsset(key, false)).filter(Boolean);
+  const featuredData = featuredAssets
+    .map(key => processAssetData(assetResults, key, { isHero: false, mag7Assets }))
+    .filter((asset): asset is NonNullable<typeof asset> => asset !== null);
   
   // Organize assets by category
-  const cryptoData = cryptoAssets.map((key, index) => processAsset(key, index === 0)).filter(Boolean);
-  const mag7Data = mag7Assets.map((key, index) => processAsset(key, index === 0)).filter(Boolean);
-  const macroData = macroAssets.map((key, index) => processAsset(key, index === 0)).filter(Boolean);
+  const cryptoData = cryptoAssets
+    .map((key, index) => processAssetData(assetResults, key, { isHero: index === 0, mag7Assets }))
+    .filter((asset): asset is NonNullable<typeof asset> => asset !== null);
+  const mag7Data = mag7Assets
+    .map((key, index) => processAssetData(assetResults, key, { isHero: index === 0, mag7Assets }))
+    .filter((asset): asset is NonNullable<typeof asset> => asset !== null);
+  const macroData = macroAssets
+    .map((key, index) => processAssetData(assetResults, key, { isHero: index === 0, mag7Assets }))
+    .filter((asset): asset is NonNullable<typeof asset> => asset !== null);
 
   return (
     <div className="min-h-screen bg-[#0a0a0a]">
@@ -96,13 +74,13 @@ export default async function Home() {
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8">
         {/* Featured Big 4 Grid - Always visible at top */}
-        <FeaturedGrid assets={featuredData as any} />
+        <FeaturedGrid assets={featuredData} />
 
         {/* Market Dashboard Tabs - Below featured grid */}
         <MarketDashboard
-          cryptoAssets={cryptoData as any}
-          mag7Assets={mag7Data as any}
-          macroAssets={macroData as any}
+          cryptoAssets={cryptoData}
+          mag7Assets={mag7Data}
+          macroAssets={macroData}
         />
 
         {/* All Daily Closes Navigation */}

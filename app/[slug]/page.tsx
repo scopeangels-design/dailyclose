@@ -116,7 +116,7 @@ export default async function SlugPage({ params }: SlugPageProps) {
   }
 
   // Get previous close directly from Yahoo Finance (static value for all assets)
-  const prevClose = (data as any)?.prevClose || null;
+  const prevClose = data?.prevClose ?? null;
 
   // Determine session theme based on price vs previous close
   const sessionTheme = getSessionTheme(data.price || null, prevClose);
@@ -159,11 +159,9 @@ export default async function SlugPage({ params }: SlugPageProps) {
 
           {/* SEO Description */}
           {ASSET_DESCRIPTIONS[assetInfo.symbol] && (
-            <div className="mt-8 mb-6">
-              <p className="text-neutral-400 leading-relaxed text-base">
-                {ASSET_DESCRIPTIONS[assetInfo.symbol]}
-              </p>
-            </div>
+            <p className="text-neutral-400 mt-4 text-sm md:text-base max-w-2xl leading-relaxed">
+              {ASSET_DESCRIPTIONS[assetInfo.symbol]}
+            </p>
           )}
           
           <MarketAnalysis

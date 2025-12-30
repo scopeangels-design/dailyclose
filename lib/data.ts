@@ -1,5 +1,7 @@
 import { unstable_cache } from 'next/cache';
 import YahooFinance from 'yahoo-finance2';
+import type { YahooFinanceQuote, QuoteData } from './types';
+import { ASSET_MAP, getAssetFromSlug } from './asset-map';
 
 // Create shared instance
 const yahooFinance = new YahooFinance();
@@ -109,9 +111,9 @@ async function fetchCryptoDailyClose(symbol: string): Promise<number | null> {
 }
 
 // Fetch data from Yahoo Finance (unified for all assets)
-async function fetchYahooFinanceData(symbol: string, isCrypto: boolean = false) {
+async function fetchYahooFinanceData(symbol: string, isCrypto: boolean = false): Promise<QuoteData | null> {
   try {
-    const quote = await yahooFinance.quote(symbol) as any;
+    const quote = await yahooFinance.quote(symbol) as YahooFinanceQuote;
     
     let prevClose: number | null = null;
     
@@ -122,16 +124,16 @@ async function fetchYahooFinanceData(symbol: string, isCrypto: boolean = false) 
         prevClose = cryptoPrevClose;
       } else {
         // Fallback to regularMarketPreviousClose if candle data fails
-        prevClose = quote.regularMarketPreviousClose as number | undefined || null;
+        prevClose = quote.regularMarketPreviousClose ?? null;
       }
     } else {
       // For stocks/forex, use regularMarketPreviousClose
-      prevClose = quote.regularMarketPreviousClose as number | undefined || null;
+      prevClose = quote.regularMarketPreviousClose ?? null;
     }
     
     return {
-      price: quote.regularMarketPrice as number,
-      change24h: (quote.regularMarketChangePercent as number) || 0,
+      price: quote.regularMarketPrice,
+      change24h: quote.regularMarketChangePercent || 0,
       prevClose: prevClose,
     };
   } catch (error) {
@@ -149,48 +151,8 @@ export function getYahooFinanceData(symbol: string, isCrypto: boolean = false) {
   )();
 }
 
-// Asset mapping - all assets use Yahoo Finance tickers
-export const ASSET_MAP: Record<string, { symbol: string; name: string; type: 'crypto' | 'stock' | 'forex' | 'commodity'; slug: string }> = {
-  // Crypto
-  bitcoin: { symbol: 'BTC-USD', name: 'Bitcoin', type: 'crypto', slug: 'bitcoin-daily-close' },
-  ethereum: { symbol: 'ETH-USD', name: 'Ethereum', type: 'crypto', slug: 'ethereum-daily-close' },
-  solana: { symbol: 'SOL-USD', name: 'Solana', type: 'crypto', slug: 'solana-daily-close' },
-  cardano: { symbol: 'ADA-USD', name: 'Cardano', type: 'crypto', slug: 'cardano-daily-close' },
-  xrp: { symbol: 'XRP-USD', name: 'XRP', type: 'crypto', slug: 'xrp-daily-close' },
-  link: { symbol: 'LINK-USD', name: 'Chainlink', type: 'crypto', slug: 'link-daily-close' },
-  bnb: { symbol: 'BNB-USD', name: 'BNB', type: 'crypto', slug: 'bnb-daily-close' },
-  doge: { symbol: 'DOGE-USD', name: 'Dogecoin', type: 'crypto', slug: 'doge-daily-close' },
-  // Magnificent 7
-  nvda: { symbol: 'NVDA', name: 'NVIDIA', type: 'stock', slug: 'nvidia-daily-close' },
-  tsla: { symbol: 'TSLA', name: 'Tesla', type: 'stock', slug: 'tesla-daily-close' },
-  msft: { symbol: 'MSFT', name: 'Microsoft', type: 'stock', slug: 'microsoft-daily-close' },
-  aapl: { symbol: 'AAPL', name: 'Apple', type: 'stock', slug: 'apple-daily-close' },
-  googl: { symbol: 'GOOGL', name: 'Alphabet', type: 'stock', slug: 'alphabet-daily-close' },
-  amzn: { symbol: 'AMZN', name: 'Amazon', type: 'stock', slug: 'amazon-daily-close' },
-  meta: { symbol: 'META', name: 'Meta', type: 'stock', slug: 'meta-daily-close' },
-  // Macro
-  spy: { symbol: 'SPY', name: 'S&P 500', type: 'stock', slug: 'spy-daily-close' },
-  dxy: { symbol: 'DX-Y.NYB', name: 'Dollar Index', type: 'forex', slug: 'dxy-daily-close' },
-  gold: { symbol: 'GC=F', name: 'Gold', type: 'commodity', slug: 'gold-daily-close' },
-  silver: { symbol: 'SI=F', name: 'Silver', type: 'commodity', slug: 'silver-daily-close' },
-};
-
-// Helper function to extract asset key from slug
-export function getAssetFromSlug(slug: string): string | null {
-  // Only process slugs that end with '-daily-close'
-  if (!slug.endsWith('-daily-close')) {
-    return null;
-  }
-  
-  // Find asset by matching slug
-  const assetEntry = Object.entries(ASSET_MAP).find(([_, asset]) => asset.slug === slug);
-  
-  if (assetEntry) {
-    return assetEntry[0]; // Return the key (e.g., 'aapl', 'msft')
-  }
-  
-  return null;
-}
+// Re-export ASSET_MAP and getAssetFromSlug for convenience
+export { ASSET_MAP, getAssetFromSlug } from './asset-map';
 
 export async function getAssetData(assetSlug: string) {
   const asset = ASSET_MAP[assetSlug.toLowerCase()];

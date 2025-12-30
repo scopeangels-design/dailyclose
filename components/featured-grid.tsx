@@ -15,6 +15,7 @@ interface AssetData {
   assetType: AssetType;
   slug: string;
   marketStatusInfo?: MarketStatus;
+  error?: boolean;
 }
 
 interface FeaturedGridProps {
@@ -84,6 +85,7 @@ export function FeaturedGrid({ assets }: FeaturedGridProps) {
             timerLabel={getTimerLabel(asset)}
             targetTimeString={getTargetTimeString(asset)}
             hideTimer={false}
+            error={asset.error}
           />
         ))}
       </div>

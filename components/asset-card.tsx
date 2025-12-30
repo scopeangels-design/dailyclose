@@ -3,6 +3,8 @@ import { AssetType } from '@/lib/timer';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { SessionTheme, getThemeClasses } from '@/lib/theme';
 import { ShareButton } from './share-button';
+import { ASSET_MAP } from '@/lib/asset-map';
+import Link from 'next/link';
 
 interface AssetCardProps {
   name: string;
@@ -17,6 +19,7 @@ interface AssetCardProps {
   timerLabel?: string;
   targetTimeString?: string;
   hideTimer?: boolean;
+  error?: boolean;
 }
 
 export function AssetCard({ 
@@ -32,9 +35,22 @@ export function AssetCard({
   timerLabel,
   targetTimeString,
   hideTimer = false,
+  error = false,
 }: AssetCardProps) {
+  // Get asset config for display format (e.g., percentage for Treasury)
+  const assetConfig = slug ? Object.values(ASSET_MAP).find(a => a.slug === slug) : null;
+  const isPercentage = assetConfig?.displayFormat === 'percentage';
+  const percentageDivisor = assetConfig?.percentageDivisor ?? 10;
+  
   const formatPrice = (value: number | null) => {
     if (value === null) return 'Loading...';
+    
+    // For percentage display (e.g., Treasury yields)
+    if (isPercentage) {
+      const percentage = value / percentageDivisor;
+      return `${percentage.toFixed(2)}%`;
+    }
+    
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'USD',
@@ -50,10 +66,19 @@ export function AssetCard({
   };
 
   // Calculate session change percent (price vs prevClose)
+  // For Treasury, use the percentage values directly
   const calculateSessionChange = (): number | null => {
     if (price === null || prevClose === null || prevClose === 0) {
       return null;
     }
+    
+    // For percentage display assets, compare the percentage values
+    if (isPercentage) {
+      const currentPct = price / percentageDivisor;
+      const prevPct = prevClose / percentageDivisor;
+      return ((currentPct - prevPct) / prevPct) * 100;
+    }
+    
     return ((price - prevClose) / prevClose) * 100;
   };
 
@@ -86,9 +111,48 @@ export function AssetCard({
     }
   };
 
+  // Shared card wrapper component to eliminate duplication
+  const CardWrapper = ({ 
+    children, 
+    padding = 'p-8' 
+  }: { 
+    children: React.ReactNode; 
+    padding?: 'p-8' | 'p-6';
+  }) => {
+    const cardClasses = `relative rounded-2xl border overflow-hidden bg-neutral-950/90 ${padding} ${theme.border} transition-all hover:bg-white/5 cursor-pointer`;
+    
+    if (slug) {
+      return (
+        <Link 
+          href={`/${slug}`} 
+          className="block"
+          aria-label={`View ${name} daily close details`}
+        >
+          <div 
+            className={cardClasses}
+            role="article"
+            aria-label={`${name} market data`}
+          >
+            {children}
+          </div>
+        </Link>
+      );
+    }
+    
+    return (
+      <div 
+        className={cardClasses}
+        role="article"
+        aria-label={`${name} market data`}
+      >
+        {children}
+      </div>
+    );
+  };
+
   if (isHero) {
     return (
-      <div className={`relative rounded-2xl border overflow-hidden bg-neutral-950/90 p-8 ${theme.border}`}>
+      <CardWrapper padding="p-8">
         {/* Glow overlay */}
         <div className={`absolute inset-0 pointer-events-none ${theme.glow}`} />
         
@@ -120,24 +184,33 @@ export function AssetCard({
           </div>
           
           <div className="mb-6">
-            <div className="text-5xl font-bold mb-2 text-white">{formatPrice(price)}</div>
-            {prevClose !== null ? (
-              <div className="text-sm text-neutral-400 mb-1">
-                {getPrevCloseLabel()}: {formatPrice(prevClose)}
+            {error ? (
+              <div className="text-center py-4">
+                <div className="text-lg font-semibold text-red-400 mb-2">Unable to load data</div>
+                <div className="text-sm text-neutral-500">Please try refreshing the page</div>
               </div>
             ) : (
-              <div className="text-sm text-neutral-500 mb-1">
-                Prev close unavailable
-              </div>
+              <>
+                <div className="text-5xl font-bold mb-2 text-white">{formatPrice(price)}</div>
+                {prevClose !== null ? (
+                  <div className="text-sm text-neutral-400 mb-1">
+                    {getPrevCloseLabel()}: {formatPrice(prevClose)}
+                  </div>
+                ) : (
+                  <div className="text-sm text-neutral-500 mb-1">
+                    Prev close unavailable
+                  </div>
+                )}
+                {change24h !== null && (
+                  <div className="text-xs text-neutral-500 mb-3">
+                    24h: {formatChange(change24h)}
+                  </div>
+                )}
+                <div className={`inline-block px-3 py-1 rounded-md text-sm font-semibold ${theme.chip}`}>
+                  {getStatusText()}
+                </div>
+              </>
             )}
-            {change24h !== null && (
-              <div className="text-xs text-neutral-500 mb-3">
-                24h: {formatChange(change24h)}
-              </div>
-            )}
-            <div className={`inline-block px-3 py-1 rounded-md text-sm font-semibold ${theme.chip}`}>
-              {getStatusText()}
-            </div>
           </div>
           
           {!hideTimer && (
@@ -156,7 +229,7 @@ export function AssetCard({
             </div>
           )}
         </div>
-      </div>
+      </CardWrapper>
     );
   }
 
@@ -172,7 +245,7 @@ export function AssetCard({
   };
 
   return (
-    <div className={`relative rounded-2xl border overflow-hidden bg-neutral-950/90 p-6 ${theme.border}`}>
+    <CardWrapper padding="p-6">
       {/* Glow overlay */}
       <div className={`absolute inset-0 pointer-events-none ${theme.glow}`} />
       
@@ -204,20 +277,29 @@ export function AssetCard({
         </div>
         
         <div className="mb-4">
-          <div className="text-2xl font-bold mb-1 text-white">{formatPrice(price)}</div>
-          {prevClose !== null ? (
-            <div className="text-xs text-neutral-400">
-              {getPrevCloseLabel()}: {formatPrice(prevClose)}
+          {error ? (
+            <div className="text-center py-2">
+              <div className="text-sm font-semibold text-red-400 mb-1">Unable to load data</div>
+              <div className="text-xs text-neutral-500">Please refresh</div>
             </div>
           ) : (
-            <div className="text-xs text-neutral-500">
-              Prev close unavailable
-            </div>
-          )}
-          {change24h !== null && (
-            <div className="text-xs text-neutral-500 mt-1">
-              24h: {formatChange(change24h)}
-            </div>
+            <>
+              <div className="text-2xl font-bold mb-1 text-white">{formatPrice(price)}</div>
+              {prevClose !== null ? (
+                <div className="text-xs text-neutral-400">
+                  {getPrevCloseLabel()}: {formatPrice(prevClose)}
+                </div>
+              ) : (
+                <div className="text-xs text-neutral-500">
+                  Prev close unavailable
+                </div>
+              )}
+              {change24h !== null && (
+                <div className="text-xs text-neutral-500 mt-1">
+                  24h: {formatChange(change24h)}
+                </div>
+              )}
+            </>
           )}
         </div>
         
@@ -243,7 +325,7 @@ export function AssetCard({
           )}
         </div>
       </div>
-    </div>
+    </CardWrapper>
   );
 }
 

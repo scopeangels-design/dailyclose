@@ -38,7 +38,10 @@ export function ShareButton({
     return `${sign}${value.toFixed(2)}`;
   };
 
-  const handleShare = async () => {
+  const handleShare = async (e: React.MouseEvent) => {
+    e.stopPropagation(); // Prevent triggering parent Link
+    e.preventDefault();
+    
     const sessionPctFormatted = formatPercent(sessionPct);
     const priceFormatted = formatPrice(price);
     const url = `https://dailyclose.com/${slug}`;

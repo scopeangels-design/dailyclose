@@ -3,12 +3,10 @@
 import { useState } from 'react';
 import { AssetCard } from './asset-card';
 import { TimeframeToggle, Timeframe } from './timeframe-toggle';
-import { getNextWeeklyClose, getNextMonthlyClose, AssetType, MarketStatus, formatTargetTime, getTimer } from '@/lib/timer';
+import { getNextWeeklyClose, getNextMonthlyClose, AssetType, MarketStatus, formatTargetTime } from '@/lib/timer';
 import { getSessionTheme } from '@/lib/theme';
-import { getMarketStatus } from '@/lib/timer';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { ASSET_MAP } from '@/lib/data';
-import { Timer } from './timer';
+import { ASSET_MAP } from '@/lib/asset-map';
 
 interface AssetData {
   name: string;
@@ -20,6 +18,7 @@ interface AssetData {
   slug: string;
   isHero?: boolean;
   marketStatusInfo?: MarketStatus;
+  error?: boolean;
 }
 
 interface MarketDashboardProps {
@@ -69,7 +68,14 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
   };
 
   const renderAssetGrid = (assets: AssetData[], hideTimers: boolean = false) => {
-    if (assets.length === 0) return null;
+    if (assets.length === 0) {
+      return (
+        <div className="text-center py-12 text-neutral-500">
+          <p>No assets available at this time.</p>
+          <p className="text-sm mt-2">Please try refreshing the page.</p>
+        </div>
+      );
+    }
 
     const heroAsset = assets.find((a) => a.isHero);
     const contextAssets = assets.filter((a) => !a.isHero);
@@ -91,11 +97,12 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
               timerLabel={getTimerLabel(heroAsset)}
               targetTimeString={getTargetTimeString(heroAsset)}
               hideTimer={hideTimers}
+              error={heroAsset.error}
             />
           </div>
         )}
 
-        {contextAssets.length > 0 && (
+        {contextAssets.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
             {contextAssets.map((asset) => (
               <AssetCard
@@ -111,57 +118,19 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
                 timerLabel={getTimerLabel(asset)}
                 targetTimeString={getTargetTimeString(asset)}
                 hideTimer={hideTimers}
+                error={asset.error}
               />
             ))}
+          </div>
+        ) : !heroAsset && (
+          <div className="text-center py-12 text-neutral-500">
+            <p>No additional assets available at this time.</p>
           </div>
         )}
       </>
     );
   };
 
-  // Get global timer for Crypto tab
-  const getCryptoGlobalTimer = () => {
-    if (timeframe === 'daily') {
-      const cryptoTimer = getTimer('crypto');
-      return {
-        targetDate: cryptoTimer.targetTime,
-        label: 'Time until Daily Close (UTC)',
-      };
-    } else if (timeframe === 'weekly') {
-      return {
-        targetDate: getNextWeeklyClose('crypto'),
-        label: 'Time until Weekly Close',
-      };
-    } else if (timeframe === 'monthly') {
-      return {
-        targetDate: getNextMonthlyClose('crypto'),
-        label: 'Time until Monthly Close',
-      };
-    }
-    return null;
-  };
-
-  // Get global timer for Mag 7 tab
-  const getMag7GlobalTimer = () => {
-    if (timeframe === 'daily') {
-      const stockStatus = getMarketStatus('stock');
-      return {
-        targetDate: stockStatus.target,
-        label: stockStatus.label,
-      };
-    } else if (timeframe === 'weekly') {
-      return {
-        targetDate: getNextWeeklyClose('stock'),
-        label: 'Time until Weekly Close',
-      };
-    } else if (timeframe === 'monthly') {
-      return {
-        targetDate: getNextMonthlyClose('stock'),
-        label: 'Time until Monthly Close',
-      };
-    }
-    return null;
-  };
 
   return (
     <div>
@@ -177,51 +146,11 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
         </TabsList>
 
         <TabsContent value="crypto">
-          {(() => {
-            const globalTimer = getCryptoGlobalTimer();
-            return (
-              <>
-                {globalTimer && (
-                  <div className="mb-6 p-4 bg-neutral-900/50 border border-neutral-800 rounded-lg">
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                      <h3 className="text-lg font-semibold text-white">Crypto Market Closes in:</h3>
-                      <Timer
-                        assetType="crypto"
-                        showLabel={false}
-                        targetDate={globalTimer.targetDate}
-                        label={globalTimer.label}
-                      />
-                    </div>
-                  </div>
-                )}
-                {renderAssetGrid(cryptoAssets, true)}
-              </>
-            );
-          })()}
+          {renderAssetGrid(cryptoAssets, true)}
         </TabsContent>
 
         <TabsContent value="mag7">
-          {(() => {
-            const globalTimer = getMag7GlobalTimer();
-            return (
-              <>
-                {globalTimer && (
-                  <div className="mb-6 p-4 bg-neutral-900/50 border border-neutral-800 rounded-lg">
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                      <h3 className="text-lg font-semibold text-white">NYSE/Nasdaq Closes in:</h3>
-                      <Timer
-                        assetType="stock"
-                        showLabel={false}
-                        targetDate={globalTimer.targetDate}
-                        label={globalTimer.label}
-                      />
-                    </div>
-                  </div>
-                )}
-                {renderAssetGrid(mag7Assets, true)}
-              </>
-            );
-          })()}
+          {renderAssetGrid(mag7Assets, true)}
         </TabsContent>
 
         <TabsContent value="macro">
