@@ -6,6 +6,7 @@ import { Footer } from '@/components/footer';
 import { Logo } from '@/components/logo';
 import { FeaturedGrid } from '@/components/featured-grid';
 import { NewsTicker } from '@/components/news-ticker';
+import { SocialFeed } from '@/components/social-feed';
 import { processAssetData } from '@/lib/asset-processor';
 import type { AssetResult } from '@/lib/types';
 import Link from 'next/link';
@@ -108,6 +109,11 @@ export default async function Home() {
         {/* <div className="mb-[89px]">
           <EmailCapture />
         </div> */}
+
+        {/* Market Pulse Social Feed */}
+        <div className="mb-[89px]">
+          <SocialFeed />
+        </div>
       </main>
 
       {/* Footer */}

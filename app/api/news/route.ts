@@ -13,7 +13,8 @@ export async function GET() {
   }
 
   try {
-    const url = `${BASE_URL}/stock_news?limit=20&apikey=${FMP_API_KEY}`;
+    // Use general-news endpoint instead of stock_news
+    const url = `${BASE_URL}/general-news?limit=20&apikey=${FMP_API_KEY}`;
     
     const response = await fetch(url, {
       next: { revalidate: 300 }, // Cache for 5 minutes
