@@ -8,6 +8,7 @@ import { ArrowLeft } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { ASSET_DESCRIPTIONS } from '@/lib/constants';
+import type { Metadata } from 'next';
 
 interface SlugPageProps {
   params: Promise<{ slug: string }>;
@@ -19,12 +20,49 @@ export async function generateStaticParams() {
   }));
 }
 
-export async function generateMetadata({ params }: SlugPageProps) {
+/**
+ * Helper function to format asset titles for SEO
+ * Examples: "Bitcoin (BTC)", "NVDA / USD", "S&P 500 (SPY)"
+ */
+function formatTitle(symbol: string, name?: string): string {
+  // Clean up symbol: remove -USD suffix, handle special characters
+  let cleanSymbol = symbol.toUpperCase();
+  
+  // For crypto, extract just the base (BTC-USD -> BTC)
+  if (cleanSymbol.includes('-USD')) {
+    cleanSymbol = cleanSymbol.replace('-USD', '');
+  }
+  
+  // For stocks/forex, keep as is but format nicely
+  if (name) {
+    // If name exists, format as "Name (SYMBOL)"
+    return `${name} (${cleanSymbol})`;
+  }
+  
+  // Fallback: just return the cleaned symbol
+  return cleanSymbol;
+}
+
+/**
+ * Format price for display in metadata
+ */
+function formatPrice(price: number | null): string {
+  if (price === null) return '---';
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(price);
+}
+
+export async function generateMetadata({ params }: SlugPageProps): Promise<Metadata> {
   const { slug } = await params;
   
   if (!slug) {
     return {
       title: 'Asset Not Found - Daily Close',
+      description: 'The requested asset page could not be found.',
     };
   }
   
@@ -33,6 +71,7 @@ export async function generateMetadata({ params }: SlugPageProps) {
   if (!assetName) {
     return {
       title: 'Asset Not Found - Daily Close',
+      description: 'The requested asset page could not be found.',
     };
   }
   
@@ -41,16 +80,42 @@ export async function generateMetadata({ params }: SlugPageProps) {
   if (!assetInfo) {
     return {
       title: 'Asset Not Found - Daily Close',
+      description: 'The requested asset page could not be found.',
     };
   }
 
-  // Get SEO description if available, otherwise use default
+  // Fetch real-time data for OpenGraph and enhanced descriptions
+  const data = await getAssetData(assetName);
+  const displayTitle = formatTitle(assetInfo.symbol, assetInfo.name);
+  const formattedPrice = formatPrice(data?.price ?? null);
+  
+  // Determine market status for description
+  const marketStatus = data?.price && data?.prevClose
+    ? (data.price > data.prevClose ? 'Bullish' : data.price < data.prevClose ? 'Bearish' : 'Flat')
+    : 'Active';
+
+  // Get SEO description if available, otherwise generate one
   const seoDescription = ASSET_DESCRIPTIONS[assetInfo.symbol] || 
-    `Track ${assetInfo.name} market closes and never miss a daily close. Cryptocurrency market hours run from 12:00 to 12:00 UTC and are open 24 hours a day, 365 days a year.`;
+    `Track the official daily close, real-time price, and institutional market data for ${displayTitle}. Get exclusive analysis and never miss a daily close.`;
 
   return {
-    title: `${assetInfo.name} Daily Close - Daily Close`,
+    title: `${displayTitle} Price & Official Daily Close | Daily Close`,
     description: seoDescription,
+    openGraph: {
+      title: `${displayTitle} - Daily Close`,
+      description: `Official Daily Close price: ${formattedPrice}. Market Status: ${marketStatus}. Track institutional-grade market data.`,
+      type: 'website',
+      url: `https://dailyclose.com/${assetInfo.slug}`,
+      siteName: 'Daily Close',
+      images: assetInfo.symbol 
+        ? [`https://image.financialmodelingprep.com/stable/image?symbol=${assetInfo.symbol}`]
+        : [],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${displayTitle} - Daily Close`,
+      description: `Official Daily Close: ${formattedPrice}. Track institutional market data.`,
+    },
   };
 }
 
