@@ -34,9 +34,9 @@ const SYMBOL_MAP: Record<string, string> = {
   // Macro & Commodities
   'GC=F': 'GCUSD',
   'SI=F': 'SIUSD',
-  'CL=F': 'CLUSD',
-  'DX-Y.NYB': 'DXY',
-  '^TNX': '^TNX',
+  'CL=F': 'USO', // Map to USO (United States Oil Fund ETF) - FMP compatible
+  'DX-Y.NYB': 'UUP', // Map to UUP (Invesco DB US Dollar Index Fund) - FMP compatible
+  '^TNX': 'IEF', // Map to IEF (7-10 Year Treasury Bond ETF) - FMP compatible
   '^VIX': '^VIX',
   'SPY': 'SPY',
   '^GSPC': '^GSPC',
@@ -57,11 +57,9 @@ function getFMPSymbol(symbol: string): string {
 }
 
 // Symbols that need Yahoo Finance (FMP doesn't support or requires premium)
-// Only these three symbols don't work with FMP - everything else uses FMP
-const YAHOO_FINANCE_SYMBOLS = new Set([
-  'DX-Y.NYB', // DXY - FMP requires premium
-  'CL=F', // Crude Oil - FMP requires premium
-  '^TNX', // 10-Year Treasury - FMP requires premium
+// Now using FMP-compatible ETFs for macro assets, so this set is mostly empty
+const YAHOO_FINANCE_SYMBOLS = new Set<string>([
+  // All crypto and macro assets now use FMP via ETF mappings
 ]);
 
 function shouldUseYahooFinance(symbol: string): boolean {

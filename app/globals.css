@@ -151,4 +151,18 @@
   .golden-ratio-sm { width: 38.2%; } /* 1/1.618 */
   .golden-ratio-lg { width: 61.8%; } /* 1.618/2.618 */
   .golden-ratio-full { width: 100%; }
+
+  /* News Ticker Animation */
+  @keyframes scroll {
+    0% {
+      transform: translateX(0);
+    }
+    100% {
+      transform: translateX(-50%);
+    }
+  }
+  
+  .animate-scroll {
+    animation: scroll 60s linear infinite;
+  }
 }
