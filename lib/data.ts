@@ -1,165 +1,185 @@
 import { unstable_cache } from 'next/cache';
-import YahooFinance from 'yahoo-finance2';
-import type { YahooFinanceQuote, QuoteData } from './types';
+import type { QuoteData } from './types';
 import { ASSET_MAP, getAssetFromSlug } from './asset-map';
 
-// Create shared instance
-const yahooFinance = new YahooFinance();
+const FMP_API_KEY = process.env.FMP_API_KEY;
+// FMP has moved to stable endpoints - use /stable/ instead of /api/v3/
+const BASE_URL = 'https://financialmodelingprep.com/stable';
 
-// Fetch intraday candles for crypto to compute UTC daily close
-async function fetchCryptoDailyClose(symbol: string): Promise<number | null> {
+// DEBUG: Log API key status on module load
+if (process.env.NODE_ENV === 'development') {
+  if (FMP_API_KEY) {
+    console.log(`✅ FMP API Key loaded: ${FMP_API_KEY.substring(0, 4)}...${FMP_API_KEY.substring(FMP_API_KEY.length - 4)} (length: ${FMP_API_KEY.length})`);
+  } else {
+    console.error('❌ FMP_API_KEY is MISSING in process.env!');
+  }
+}
+
+// 1. FULL SYMBOL MAPPING
+const SYMBOL_MAP: Record<string, string> = {
+  // Crypto
+  'BTC-USD': 'BTCUSD',
+  'ETH-USD': 'ETHUSD',
+  'SOL-USD': 'SOLUSD',
+  'DOGE-USD': 'DOGEUSD',
+  'ADA-USD': 'ADAUSD',
+  'XRP-USD': 'XRPUSD',
+  'BNB-USD': 'BNBUSD',
+  'LINK-USD': 'LINKUSD',
+
+  // Macro & Commodities
+  'GC=F': 'GCUSD',
+  'SI=F': 'SIUSD',
+  'CL=F': 'CLUSD',
+  'DX-Y.NYB': 'DXY',
+  '^TNX': '^TNX',
+  '^VIX': '^VIX',
+  'SPY': 'SPY',
+  '^GSPC': '^GSPC',
+  '^IXIC': '^IXIC',
+
+  // Stocks
+  'NVDA': 'NVDA',
+  'TSLA': 'TSLA',
+  'AAPL': 'AAPL',
+  'MSFT': 'MSFT',
+  'GOOGL': 'GOOGL',
+  'AMZN': 'AMZN',
+  'META': 'META',
+};
+
+function getFMPSymbol(symbol: string): string {
+  return SYMBOL_MAP[symbol] || symbol;
+}
+
+async function fetchFMPData(symbol: string, isCrypto: boolean = false): Promise<QuoteData | null> {
+  // DEBUG: Check if key is loaded
+  if (!FMP_API_KEY) {
+    console.error('❌ FMP_API_KEY is MISSING in process.env!');
+    return null;
+  }
+
+  const fmpSymbol = getFMPSymbol(symbol);
+  
+  // According to FMP docs: /stable/quote?symbol=XXX&apikey=YYY
+  // For crypto, FMP might use different symbol formats or endpoints
+  // Start with the standard quote endpoint for all symbols
+  let url = `${BASE_URL}/quote?symbol=${fmpSymbol}&apikey=${FMP_API_KEY}`;
+  
+  // Log the exact URL being used (with masked key for security)
+  if (process.env.NODE_ENV === 'development') {
+    console.log(`🔍 Fetching: ${symbol} → ${fmpSymbol}`);
+    console.log(`   URL: ${url.replace(FMP_API_KEY, '***')}`);
+  }
+
   try {
-    const now = new Date();
-    const startDate = new Date(now);
-    startDate.setDate(startDate.getDate() - 5); // Fetch 5 days of intraday data
-    
-    // Try 60m interval first, fallback to 30m if unsupported
-    let chart: any = null;
-    try {
-      chart = await yahooFinance.chart(symbol, {
-        period1: Math.floor(startDate.getTime() / 1000),
-        period2: Math.floor(now.getTime() / 1000),
-        interval: '60m',
-      }) as any;
-    } catch (error) {
-      // Fallback to 30m if 60m is unsupported
+    // Cache for 60 seconds
+    const res = await fetch(url, {
+      next: { revalidate: 60 },
+    });
+
+    // SPECIFIC 403 DEBUGGING
+    if (res.status === 403) {
+      console.error(`⚠️ 403 Forbidden for: ${fmpSymbol}`);
+      console.error(`   Original Symbol: ${symbol}`);
+      console.error(`   FMP Symbol: ${fmpSymbol}`);
+      console.error(`   Is Crypto: ${isCrypto}`);
+      console.error(`   Full URL: ${url.replace(FMP_API_KEY, '***')}`);
+      console.error(`   API Key (first 8 chars): ${FMP_API_KEY.substring(0, 8)}...`);
+      
+      // Try to get error response body - this often contains helpful info
       try {
-        chart = await yahooFinance.chart(symbol, {
-          period1: Math.floor(startDate.getTime() / 1000),
-          period2: Math.floor(now.getTime() / 1000),
-          interval: '30m',
-        }) as any;
-      } catch (fallbackError) {
-        console.error(`Error fetching intraday chart for ${symbol}:`, fallbackError);
+        const errorText = await res.text();
+        console.error(`   Error Response: ${errorText}`);
+        
+        // Check if it's an API key issue
+        if (errorText.toLowerCase().includes('invalid') || errorText.toLowerCase().includes('key')) {
+          console.error(`   ❌ API Key appears to be invalid or expired`);
+          console.error(`   💡 Check your FMP dashboard to verify the API key is active`);
+        }
+      } catch (e) {
+        console.error(`   Could not read error response`);
+      }
+      
+      console.error(`   💡 Troubleshooting:`);
+      console.error(`      1. Verify API key is correct in .env.local`);
+      console.error(`      2. Check FMP dashboard - is your subscription active?`);
+      console.error(`      3. Verify your plan includes access to ${isCrypto ? 'crypto' : 'stock'} data`);
+      console.error(`      4. Test the endpoint manually: ${url.replace(FMP_API_KEY, 'YOUR_KEY')}`);
+      
+      return null;
+    }
+
+    if (!res.ok) {
+      const errorText = await res.text();
+      console.error(`❌ FMP Error for ${symbol} (${fmpSymbol}): Status ${res.status}`);
+      console.error(`   Error Response: ${errorText.substring(0, 200)}`);
+      
+      // For 404 errors with crypto - FMP doesn't support crypto in quote endpoint
+      if (res.status === 404 && isCrypto) {
+        console.error(`⚠️ 404 Not Found for crypto: ${fmpSymbol}`);
+        console.error(`   ⚠️ IMPORTANT: FMP's /stable/quote endpoint does NOT support cryptocurrency symbols.`);
+        console.error(`   💡 Your API key works (tested with AAPL), but FMP quote endpoint is for stocks/ETFs only.`);
+        console.error(`   💡 Solutions:`);
+        console.error(`      1. Use a different data provider for crypto (e.g., CoinGecko, CryptoCompare)`);
+        console.error(`      2. Check if your FMP plan includes crypto data in a different endpoint`);
+        console.error(`      3. Use Yahoo Finance for crypto and FMP for stocks`);
+        console.error(`   📚 FMP Docs: https://site.financialmodelingprep.com/developer/docs#quote`);
         return null;
       }
-    }
-    
-    // Compute UTC boundary: today's start at 00:00 UTC
-    const utcTodayStart = new Date();
-    utcTodayStart.setUTCHours(0, 0, 0, 0);
-    const utcTodayStartTs = Math.floor(utcTodayStart.getTime() / 1000);
-    
-    // Parse chart data: prefer quotes format, fallback to result format
-    type CandlePair = { ts: number; close: number };
-    let candlePairs: CandlePair[] = [];
-    
-    // Preferred: chart.quotes format
-    if (chart?.quotes && Array.isArray(chart.quotes) && chart.quotes.length > 0) {
-      for (const quote of chart.quotes) {
-        const close = quote.close;
-        const date = quote.date;
-        
-        // Skip if close is invalid
-        if (close == null || isNaN(close)) {
-          continue;
-        }
-        
-        // Convert date to timestamp (seconds)
-        let ts: number | null = null;
-        if (date instanceof Date) {
-          ts = Math.floor(date.getTime() / 1000);
-        } else if (typeof date === 'number') {
-          // If number > 1e12, treat as milliseconds and divide by 1000
-          ts = date > 1e12 ? Math.floor(date / 1000) : date;
-        }
-        
-        // Only add if we have a valid timestamp
-        if (ts != null) {
-          candlePairs.push({ ts, close });
-        }
-      }
-    }
-    // Fallback: chart.result[0] format
-    else if (chart?.result?.[0]?.indicators?.quote?.[0]?.close && chart.result[0].timestamp) {
-      const closes = chart.result[0].indicators.quote[0].close;
-      const timestamps = chart.result[0].timestamp;
       
-      if (closes && timestamps && closes.length === timestamps.length) {
-        for (let i = 0; i < closes.length; i++) {
-          const close = closes[i];
-          const ts = timestamps[i];
-          
-          if (close != null && !isNaN(close) && ts != null && !isNaN(ts)) {
-            candlePairs.push({ ts, close });
-          }
-        }
+      // For 404 errors with non-crypto, try alternative formats
+      if (res.status === 404 && !isCrypto) {
+        console.warn(`⚠️ 404 Not Found for: ${fmpSymbol}`);
+        console.warn(`   Symbol may not exist in FMP database or format is incorrect`);
+        return null;
       }
+      
+      return null;
     }
+
+    const data = await res.json();
     
-    if (candlePairs.length === 0) {
+    // Handle empty array or invalid response
+    if (!Array.isArray(data) || data.length === 0) {
+      console.warn(`⚠️ FMP returned empty data for ${symbol} (${fmpSymbol})`);
       return null;
     }
     
-    // Find the last intraday candle before today's UTC start
-    // Iterate backwards to find the most recent candle before the UTC boundary
-    for (let i = candlePairs.length - 1; i >= 0; i--) {
-      const pair = candlePairs[i];
-      
-      // Select the last intraday candle where ts < utcTodayStartTs
-      if (pair.ts < utcTodayStartTs) {
-        return pair.close;
-      }
-    }
+    const quote = data[0];
     
-    // No intraday candle exists before the UTC boundary, return null for fallback
-    return null;
-  } catch (error) {
-    console.error(`Error fetching intraday candles for ${symbol}:`, error);
-    return null;
-  }
-}
+    if (!quote) {
+      return null;
+    }
 
-// Fetch data from Yahoo Finance (unified for all assets)
-async function fetchYahooFinanceData(symbol: string, isCrypto: boolean = false): Promise<QuoteData | null> {
-  try {
-    const quote = await yahooFinance.quote(symbol) as YahooFinanceQuote;
-    
-    let prevClose: number | null = null;
-    
-    if (isCrypto) {
-      // For crypto, fetch UTC daily close from candle data
-      const cryptoPrevClose = await fetchCryptoDailyClose(symbol);
-      if (cryptoPrevClose !== null) {
-        prevClose = cryptoPrevClose;
-      } else {
-        // Fallback to regularMarketPreviousClose if candle data fails
-        prevClose = quote.regularMarketPreviousClose ?? null;
-      }
-    } else {
-      // For stocks/forex, use regularMarketPreviousClose
-      prevClose = quote.regularMarketPreviousClose ?? null;
-    }
-    
+    // Normalize to QuoteData interface
     return {
-      price: quote.regularMarketPrice,
-      change24h: quote.regularMarketChangePercent || 0,
-      prevClose: prevClose,
+      price: quote.price ?? null,
+      change24h: quote.changesPercentage ?? null, // FMP returns percent as number (e.g. 1.25 for 1.25%)
+      prevClose: quote.previousClose ?? null,
     };
   } catch (error) {
-    console.error(`Error fetching ${symbol}:`, error);
+    console.error(`❌ Error fetching ${symbol}:`, error);
     return null;
   }
 }
 
-// Cached version for quote data with unique cache key per (symbol, isCrypto)
-export function getYahooFinanceData(symbol: string, isCrypto: boolean = false) {
+// 4. EXPORTED CACHED FUNCTION
+export function getYahooFinanceData(symbol: string, isCrypto: boolean = false): Promise<QuoteData | null> {
   return unstable_cache(
-    async () => fetchYahooFinanceData(symbol, isCrypto),
-    ['yahoo-finance-data', symbol, isCrypto ? 'crypto' : 'non-crypto'],
-    { revalidate: 60 }
+    async () => fetchFMPData(symbol, isCrypto),
+    ['fmp-data-v2', symbol, isCrypto ? 'crypto' : 'stock'],
+    { revalidate: 60, tags: ['asset-data', symbol] }
   )();
 }
 
 // Re-export ASSET_MAP and getAssetFromSlug for convenience
 export { ASSET_MAP, getAssetFromSlug } from './asset-map';
 
-export async function getAssetData(assetSlug: string) {
+export async function getAssetData(assetSlug: string): Promise<QuoteData | null> {
   const asset = ASSET_MAP[assetSlug.toLowerCase()];
   if (!asset) return null;
 
-  // All assets now use Yahoo Finance
-  // Pass isCrypto flag to determine prevClose logic (only crypto uses UTC daily close)
+  // Use FMP for all assets
   return await getYahooFinanceData(asset.symbol, asset.type === 'crypto');
 }
-

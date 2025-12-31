@@ -1,12 +1,6 @@
 import { AssetType, MarketStatus } from './timer';
 
-// Yahoo Finance API response types
-export interface YahooFinanceQuote {
-  regularMarketPrice: number;
-  regularMarketChangePercent: number;
-  regularMarketPreviousClose?: number;
-}
-
+// Quote data interface (compatible with FMP and other providers)
 export interface QuoteData {
   price: number | null;
   change24h: number | null;
