@@ -1,6 +1,10 @@
 import { unstable_cache } from 'next/cache';
+import YahooFinance from 'yahoo-finance2';
 import type { QuoteData } from './types';
 import { ASSET_MAP, getAssetFromSlug } from './asset-map';
+
+// Create shared Yahoo Finance instance
+const yahooFinance = new YahooFinance();
 
 const FMP_API_KEY = process.env.FMP_API_KEY;
 // FMP has moved to stable endpoints - use /stable/ instead of /api/v3/
@@ -50,6 +54,44 @@ const SYMBOL_MAP: Record<string, string> = {
 
 function getFMPSymbol(symbol: string): string {
   return SYMBOL_MAP[symbol] || symbol;
+}
+
+// Symbols that need Yahoo Finance (FMP doesn't support or requires premium)
+// Only these three symbols don't work with FMP - everything else uses FMP
+const YAHOO_FINANCE_SYMBOLS = new Set([
+  'DX-Y.NYB', // DXY - FMP requires premium
+  'CL=F', // Crude Oil - FMP requires premium
+  '^TNX', // 10-Year Treasury - FMP requires premium
+]);
+
+function shouldUseYahooFinance(symbol: string): boolean {
+  return YAHOO_FINANCE_SYMBOLS.has(symbol);
+}
+
+// Yahoo Finance fetcher (for crypto and premium symbols)
+async function fetchYahooFinanceData(symbol: string, isCrypto: boolean = false): Promise<QuoteData | null> {
+  try {
+    const quote = await yahooFinance.quote(symbol) as any;
+    
+    let prevClose: number | null = null;
+    
+    if (isCrypto) {
+      // For crypto, use regularMarketPreviousClose (Yahoo Finance handles crypto differently)
+      prevClose = quote.regularMarketPreviousClose as number | undefined || null;
+    } else {
+      // For stocks/forex/commodities, use regularMarketPreviousClose
+      prevClose = quote.regularMarketPreviousClose as number | undefined || null;
+    }
+    
+    return {
+      price: quote.regularMarketPrice as number,
+      change24h: (quote.regularMarketChangePercent as number) || 0,
+      prevClose: prevClose,
+    };
+  } catch (error) {
+    console.error(`❌ Yahoo Finance Error fetching ${symbol}:`, error);
+    return null;
+  }
 }
 
 async function fetchFMPData(symbol: string, isCrypto: boolean = false): Promise<QuoteData | null> {
@@ -115,23 +157,77 @@ async function fetchFMPData(symbol: string, isCrypto: boolean = false): Promise<
       console.error(`❌ FMP Error for ${symbol} (${fmpSymbol}): Status ${res.status}`);
       console.error(`   Error Response: ${errorText.substring(0, 200)}`);
       
-      // For 404 errors with crypto - FMP doesn't support crypto in quote endpoint
-      if (res.status === 404 && isCrypto) {
-        console.error(`⚠️ 404 Not Found for crypto: ${fmpSymbol}`);
-        console.error(`   ⚠️ IMPORTANT: FMP's /stable/quote endpoint does NOT support cryptocurrency symbols.`);
-        console.error(`   💡 Your API key works (tested with AAPL), but FMP quote endpoint is for stocks/ETFs only.`);
-        console.error(`   💡 Solutions:`);
-        console.error(`      1. Use a different data provider for crypto (e.g., CoinGecko, CryptoCompare)`);
-        console.error(`      2. Check if your FMP plan includes crypto data in a different endpoint`);
-        console.error(`      3. Use Yahoo Finance for crypto and FMP for stocks`);
-        console.error(`   📚 FMP Docs: https://site.financialmodelingprep.com/developer/docs#quote`);
+      // Handle 402 Payment Required - symbol requires higher tier subscription
+      // Automatically fallback to Yahoo Finance
+      if (res.status === 402) {
+        console.warn(`⚠️ 402 Payment Required for: ${fmpSymbol}`);
+        console.warn(`   ⚠️ FMP requires premium tier for this symbol.`);
+        console.warn(`   🔄 Falling back to Yahoo Finance...`);
+        
+        // Fallback to Yahoo Finance
+        const yahooData = await fetchYahooFinanceData(symbol, isCrypto);
+        if (yahooData) {
+          console.log(`   ✅ Yahoo Finance fallback successful for ${symbol}`);
+          return yahooData;
+        }
+        
+        console.error(`   ❌ Yahoo Finance fallback also failed`);
         return null;
       }
       
-      // For 404 errors with non-crypto, try alternative formats
+      // Handle 403 Forbidden - API key issue or access denied
+      if (res.status === 403) {
+        console.error(`⚠️ 403 Forbidden for: ${fmpSymbol}`);
+        console.error(`   Original Symbol: ${symbol}`);
+        console.error(`   FMP Symbol: ${fmpSymbol}`);
+        console.error(`   Is Crypto: ${isCrypto}`);
+        console.error(`   Full URL: ${url.replace(FMP_API_KEY, '***')}`);
+        console.error(`   API Key (first 8 chars): ${FMP_API_KEY.substring(0, 8)}...`);
+        
+        // Try to get error response body - this often contains helpful info
+        try {
+          const errorText = await res.text();
+          console.error(`   Error Response: ${errorText}`);
+          
+          // Check if it's an API key issue
+          if (errorText.toLowerCase().includes('invalid') || errorText.toLowerCase().includes('key')) {
+            console.error(`   ❌ API Key appears to be invalid or expired`);
+            console.error(`   💡 Check your FMP dashboard to verify the API key is active`);
+          }
+        } catch (e) {
+          console.error(`   Could not read error response`);
+        }
+        
+        console.error(`   💡 Troubleshooting:`);
+        console.error(`      1. Verify API key is correct in .env.local`);
+        console.error(`      2. Check FMP dashboard - is your subscription active?`);
+        console.error(`      3. Verify your plan includes access to ${isCrypto ? 'crypto' : 'stock'} data`);
+        console.error(`      4. Test the endpoint manually: ${url.replace(FMP_API_KEY, 'YOUR_KEY')}`);
+        
+        return null;
+      }
+      
+      // For 404 errors with crypto - log but don't auto-fallback (crypto should work with FMP)
+      if (res.status === 404 && isCrypto) {
+        console.warn(`⚠️ 404 Not Found for crypto: ${fmpSymbol}`);
+        console.warn(`   Symbol may not exist in FMP database or format is incorrect`);
+        return null;
+      }
+      
+      // For 404 errors with non-crypto, try Yahoo Finance fallback
       if (res.status === 404 && !isCrypto) {
         console.warn(`⚠️ 404 Not Found for: ${fmpSymbol}`);
-        console.warn(`   Symbol may not exist in FMP database or format is incorrect`);
+        console.warn(`   Symbol may not exist in FMP database.`);
+        console.warn(`   🔄 Falling back to Yahoo Finance...`);
+        
+        // Fallback to Yahoo Finance
+        const yahooData = await fetchYahooFinanceData(symbol, isCrypto);
+        if (yahooData) {
+          console.log(`   ✅ Yahoo Finance fallback successful for ${symbol}`);
+          return yahooData;
+        }
+        
+        console.error(`   ❌ Yahoo Finance fallback also failed`);
         return null;
       }
       
@@ -164,8 +260,24 @@ async function fetchFMPData(symbol: string, isCrypto: boolean = false): Promise<
   }
 }
 
-// 4. EXPORTED CACHED FUNCTION
+// 4. HYBRID DATA FETCHER - Routes to FMP or Yahoo Finance based on symbol
 export function getYahooFinanceData(symbol: string, isCrypto: boolean = false): Promise<QuoteData | null> {
+  // Use Yahoo Finance for crypto and premium symbols that FMP doesn't support
+  if (shouldUseYahooFinance(symbol)) {
+    if (process.env.NODE_ENV === 'development') {
+      console.log(`📊 Using Yahoo Finance for: ${symbol} (FMP doesn't support or requires premium)`);
+    }
+    return unstable_cache(
+      async () => fetchYahooFinanceData(symbol, isCrypto),
+      ['yahoo-finance-data', symbol, isCrypto ? 'crypto' : 'non-crypto'],
+      { revalidate: 60, tags: ['asset-data', symbol] }
+    )();
+  }
+  
+  // Use FMP for everything else
+  if (process.env.NODE_ENV === 'development') {
+    console.log(`📊 Using FMP for: ${symbol}`);
+  }
   return unstable_cache(
     async () => fetchFMPData(symbol, isCrypto),
     ['fmp-data-v2', symbol, isCrypto ? 'crypto' : 'stock'],

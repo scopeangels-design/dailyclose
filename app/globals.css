@@ -132,4 +132,23 @@
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
   }
+
+  /* Fibonacci Spacing System */
+  /* Sequence: 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144 */
+  .fib-1 { margin: 1px; padding: 1px; }
+  .fib-2 { margin: 2px; padding: 2px; }
+  .fib-3 { margin: 3px; padding: 3px; }
+  .fib-5 { margin: 5px; padding: 5px; }
+  .fib-8 { margin: 8px; padding: 8px; }
+  .fib-13 { margin: 13px; padding: 13px; }
+  .fib-21 { margin: 21px; padding: 21px; }
+  .fib-34 { margin: 34px; padding: 34px; }
+  .fib-55 { margin: 55px; padding: 55px; }
+  .fib-89 { margin: 89px; padding: 89px; }
+  .fib-144 { margin: 144px; padding: 144px; }
+
+  /* Golden Ratio Proportions (1.618) */
+  .golden-ratio-sm { width: 38.2%; } /* 1/1.618 */
+  .golden-ratio-lg { width: 61.8%; } /* 1.618/2.618 */
+  .golden-ratio-full { width: 100%; }
 }

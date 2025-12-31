@@ -16,15 +16,15 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  // Featured Big 4 assets (always visible at top)
-  const featuredAssets = ['bitcoin', 'spy', 'dxy', 'gold'];
+  // Featured Big 3 assets (DXY temporarily hidden - FMP requires premium)
+  const featuredAssets = ['bitcoin', 'spy', 'gold'];
   
   // Define asset categories (excluding featured assets to avoid duplicates)
   const cryptoAssets = ['ethereum', 'solana', 'cardano', 'xrp', 'link', 'bnb', 'doge'];
   // Mag 7 sorted by volatility: NVDA, TSLA, MSFT, AAPL, GOOGL, AMZN, META
   const mag7Assets = ['nvda', 'tsla', 'msft', 'aapl', 'googl', 'amzn', 'meta'];
-  // Macro: Include Big 4 (SPX, DXY, Gold) + Silver + new assets (Crude Oil, 10-Year Treasury, VIX)
-  const macroAssets = ['spy', 'dxy', 'gold', 'silver', 'crude', 'tnx', 'vix'];
+  // Macro: SPY, Gold, Silver, VIX (DXY, Crude Oil, Treasury temporarily hidden - FMP requires premium)
+  const macroAssets = ['spy', 'gold', 'silver', 'vix'];
 
   // Fetch all asset data in parallel
   const allAssetKeys = [...featuredAssets, ...cryptoAssets, ...mag7Assets, ...macroAssets];
@@ -72,7 +72,7 @@ export default async function Home() {
       </header>
 
       {/* Main Content */}
-      <main className="container mx-auto px-4 py-8">
+      <main className="container mx-auto px-[21px] py-[34px]">
         {/* Featured Big 4 Grid - Always visible at top */}
         <FeaturedGrid assets={featuredData} />
 
@@ -84,26 +84,31 @@ export default async function Home() {
         />
 
         {/* All Daily Closes Navigation */}
-        <section className="mb-8">
-          <h2 className="text-2xl font-bold mb-6">All Daily Closes</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-            {Object.entries(ASSET_MAP).map(([key, asset]) => (
-              <Button
-                key={key}
-                asChild
-                variant="outline"
-                className="h-auto py-3 px-4"
-              >
-                <Link href={`/${asset.slug}`}>
-                  {asset.name}
-                </Link>
-              </Button>
-            ))}
+        <section className="mb-[55px]">
+          <h2 className="text-[34px] font-bold mb-[34px]">All Daily Closes</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-[21px]">
+            {Object.entries(ASSET_MAP)
+              .filter(([key]) => {
+                // Temporarily hide DXY, Crude Oil, and Treasury (FMP requires premium)
+                return key !== 'dxy' && key !== 'crude' && key !== 'tnx';
+              })
+              .map(([key, asset]) => (
+                <Button
+                  key={key}
+                  asChild
+                  variant="outline"
+                  className="h-auto py-3 px-4"
+                >
+                  <Link href={`/${asset.slug}`}>
+                    {asset.name}
+                  </Link>
+                </Button>
+              ))}
           </div>
         </section>
 
         {/* Email Capture */}
-        <div className="mb-12">
+        <div className="mb-[89px]">
           <EmailCapture />
         </div>
       </main>

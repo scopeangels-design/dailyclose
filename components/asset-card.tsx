@@ -152,22 +152,22 @@ export function AssetCard({
 
   if (isHero) {
     return (
-      <CardWrapper padding="p-8">
+      <CardWrapper padding="p-[34px]">
         {/* Glow overlay */}
         <div className={`absolute inset-0 pointer-events-none ${theme.glow}`} />
         
         {/* Content */}
         <div className="relative z-10">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-3xl font-bold text-white">{name}</h2>
-            <div className="flex items-center gap-4">
+          <div className="flex items-center justify-between mb-[21px]">
+            <h2 className="text-[34px] font-bold text-white">{name}</h2>
+            <div className="flex items-center gap-[13px]">
               {sessionChangePct !== null && (
                 <div className="flex flex-col items-end">
-                  <div className={`flex items-center gap-2 ${theme.accent}`}>
+                  <div className={`flex items-center gap-[8px] ${theme.accent}`}>
                     {getStatusIcon()}
-                    <span className="text-2xl font-semibold">{formatChange(sessionChangePct)}</span>
+                    <span className="text-[21px] font-semibold">{formatChange(sessionChangePct)}</span>
                   </div>
-                  <div className="text-xs text-neutral-400 mt-1">vs Prev Close</div>
+                  <div className="text-xs text-neutral-400 mt-[5px]">vs Prev Close</div>
                 </div>
               )}
               {slug && price !== null && (
@@ -183,30 +183,30 @@ export function AssetCard({
             </div>
           </div>
           
-          <div className="mb-6">
+          <div className="mb-[34px]">
             {error ? (
-              <div className="text-center py-4">
-                <div className="text-lg font-semibold text-red-400 mb-2">Unable to load data</div>
+              <div className="text-center py-[21px]">
+                <div className="text-lg font-semibold text-red-400 mb-[13px]">Unable to load data</div>
                 <div className="text-sm text-neutral-500">Please try refreshing the page</div>
               </div>
             ) : (
               <>
-                <div className="text-5xl font-bold mb-2 text-white">{formatPrice(price)}</div>
+                <div className="text-[55px] font-bold mb-[13px] text-white">{formatPrice(price)}</div>
                 {prevClose !== null ? (
-                  <div className="text-sm text-neutral-400 mb-1">
+                  <div className="text-sm text-neutral-400 mb-[8px]">
                     {getPrevCloseLabel()}: {formatPrice(prevClose)}
                   </div>
                 ) : (
-                  <div className="text-sm text-neutral-500 mb-1">
+                  <div className="text-sm text-neutral-500 mb-[8px]">
                     Prev close unavailable
                   </div>
                 )}
                 {change24h !== null && (
-                  <div className="text-xs text-neutral-500 mb-3">
+                  <div className="text-xs text-neutral-500 mb-[21px]">
                     24h: {formatChange(change24h)}
                   </div>
                 )}
-                <div className={`inline-block px-3 py-1 rounded-md text-sm font-semibold ${theme.chip}`}>
+                <div className={`inline-block px-[13px] py-[5px] rounded-md text-sm font-semibold ${theme.chip}`}>
                   {getStatusText()}
                 </div>
               </>
@@ -214,7 +214,7 @@ export function AssetCard({
           </div>
           
           {!hideTimer && (
-            <div className="mt-6">
+            <div className="mt-[34px]">
               <Timer 
                 assetType={assetType} 
                 showLabel={true}
@@ -222,7 +222,7 @@ export function AssetCard({
                 label={timerLabel}
               />
               {targetTimeString && (
-                <div className="text-xs text-neutral-500 mt-1">
+                <div className="text-xs text-neutral-500 mt-[8px]">
                   {targetTimeString}
                 </div>
               )}
@@ -245,22 +245,22 @@ export function AssetCard({
   };
 
   return (
-    <CardWrapper padding="p-6">
+    <CardWrapper padding="p-[21px]">
       {/* Glow overlay */}
       <div className={`absolute inset-0 pointer-events-none ${theme.glow}`} />
       
       {/* Content */}
       <div className="relative z-10">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-xl font-bold text-white">{name}</h3>
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between mb-[13px]">
+          <h3 className="text-[21px] font-bold text-white">{name}</h3>
+          <div className="flex items-center gap-[8px]">
             {sessionChangePct !== null && (
               <div className="flex flex-col items-end">
-                <div className={`flex items-center gap-1 ${theme.accent}`}>
+                <div className={`flex items-center gap-[5px] ${theme.accent}`}>
                   {getSmallStatusIcon()}
                   <span className="text-sm font-semibold">{formatChange(sessionChangePct)}</span>
                 </div>
-                <div className="text-xs text-neutral-400 mt-0.5">vs Prev Close</div>
+                <div className="text-xs text-neutral-400 mt-[3px]">vs Prev Close</div>
               </div>
             )}
             {slug && price !== null && (
@@ -276,15 +276,15 @@ export function AssetCard({
           </div>
         </div>
         
-        <div className="mb-4">
+        <div className="mb-[21px]">
           {error ? (
-            <div className="text-center py-2">
-              <div className="text-sm font-semibold text-red-400 mb-1">Unable to load data</div>
+            <div className="text-center py-[13px]">
+              <div className="text-sm font-semibold text-red-400 mb-[5px]">Unable to load data</div>
               <div className="text-xs text-neutral-500">Please refresh</div>
             </div>
           ) : (
             <>
-              <div className="text-2xl font-bold mb-1 text-white">{formatPrice(price)}</div>
+              <div className="text-[34px] font-bold mb-[8px] text-white">{formatPrice(price)}</div>
               {prevClose !== null ? (
                 <div className="text-xs text-neutral-400">
                   {getPrevCloseLabel()}: {formatPrice(prevClose)}
@@ -295,7 +295,7 @@ export function AssetCard({
                 </div>
               )}
               {change24h !== null && (
-                <div className="text-xs text-neutral-500 mt-1">
+                <div className="text-xs text-neutral-500 mt-[5px]">
                   24h: {formatChange(change24h)}
                 </div>
               )}
@@ -304,20 +304,20 @@ export function AssetCard({
         </div>
         
         <div>
-          <div className={`inline-block px-2 py-1 rounded-md text-xs font-semibold mb-2 ${theme.chip}`}>
+          <div className={`inline-block px-[8px] py-[5px] rounded-md text-xs font-semibold mb-[13px] ${theme.chip}`}>
             {getStatusText()}
           </div>
           {!hideTimer && (
             <>
               <Timer 
                 assetType={assetType} 
-                className="text-2xl" 
+                className="text-[34px]" 
                 showLabel={true}
                 targetDate={targetDate}
                 label={timerLabel}
               />
               {targetTimeString && (
-                <div className="text-xs text-neutral-500 mt-1">
+                <div className="text-xs text-neutral-500 mt-[5px]">
                   {targetTimeString}
                 </div>
               )}

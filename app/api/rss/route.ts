@@ -16,11 +16,11 @@ function escapeXml(str: string): string {
 
 export async function GET() {
   try {
-    // Fetch data for Bitcoin, S&P 500, and DXY
-    const [btcData, spyData, dxyData] = await Promise.all([
+    // Fetch data for Bitcoin, S&P 500, and Gold (DXY temporarily hidden - FMP requires premium)
+    const [btcData, spyData, goldData] = await Promise.all([
       getYahooFinanceData('BTC-USD', true), // true = isCrypto
       getYahooFinanceData('SPY', false),
-      getYahooFinanceData('DX-Y.NYB', false),
+      getYahooFinanceData('GC=F', false),
     ]);
 
     // Get current date in RSS format (RFC 822)
@@ -68,13 +68,13 @@ export async function GET() {
     const spyChange = spyData?.change24h || null;
     const spyClose = spyData?.prevClose || null;
 
-    const dxyPrice = dxyData?.price || null;
-    const dxyChange = dxyData?.change24h || null;
-    const dxyClose = dxyData?.prevClose || null;
+    const goldPrice = goldData?.price || null;
+    const goldChange = goldData?.change24h || null;
+    const goldClose = goldData?.prevClose || null;
 
     // Escape XML for plain text fields
     const channelTitle = escapeXml('The Daily Close');
-    const channelDescription = escapeXml('Daily market closes for Bitcoin, S&P 500, and Dollar Index');
+    const channelDescription = escapeXml('Daily market closes for Bitcoin, S&P 500, and Gold');
     const itemTitle = escapeXml(`Market Close for ${displayDate}`);
     const guid = escapeXml(displayDate);
 
@@ -97,9 +97,9 @@ export async function GET() {
             <td style="padding: 10px; text-align: right; border-bottom: 1px solid #ddd;">${formatChange(spyChange)}</td>
           </tr>
           <tr>
-            <td style="padding: 10px; border-bottom: 1px solid #ddd;"><strong>DXY</strong></td>
-            <td style="padding: 10px; text-align: right; border-bottom: 1px solid #ddd;">${formatPrice(dxyClose)}</td>
-            <td style="padding: 10px; text-align: right; border-bottom: 1px solid #ddd;">${formatChange(dxyChange)}</td>
+            <td style="padding: 10px; border-bottom: 1px solid #ddd;"><strong>Gold</strong></td>
+            <td style="padding: 10px; text-align: right; border-bottom: 1px solid #ddd;">${formatPrice(goldClose)}</td>
+            <td style="padding: 10px; text-align: right; border-bottom: 1px solid #ddd;">${formatChange(goldChange)}</td>
           </tr>
         </table>
         <p style="margin-top: 20px; text-align: center;">

@@ -83,7 +83,7 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
     return (
       <>
         {heroAsset && (
-          <div className="mb-8">
+          <div className="mb-[34px]">
             <AssetCard
               name={heroAsset.name}
               price={heroAsset.price}
@@ -103,7 +103,7 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
         )}
 
         {contextAssets.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[21px] mb-[55px]">
             {contextAssets.map((asset) => (
               <AssetCard
                 key={asset.slug}
@@ -123,7 +123,7 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
             ))}
           </div>
         ) : !heroAsset && (
-          <div className="text-center py-12 text-neutral-500">
+          <div className="text-center py-[55px] text-neutral-500">
             <p>No additional assets available at this time.</p>
           </div>
         )}
@@ -134,12 +134,12 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
 
   return (
     <div>
-      <div className="mb-6 flex justify-center">
+      <div className="mb-[34px] flex justify-center">
         <TimeframeToggle value={timeframe} onChange={setTimeframe} />
       </div>
 
       <Tabs defaultValue="crypto" className="w-full">
-        <TabsList className="mb-8">
+        <TabsList className="mb-[34px]">
           <TabsTrigger value="crypto">Crypto</TabsTrigger>
           <TabsTrigger value="mag7">Mag 7</TabsTrigger>
           <TabsTrigger value="macro">Macro</TabsTrigger>
