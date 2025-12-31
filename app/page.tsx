@@ -17,6 +17,7 @@ export const metadata: Metadata = {
 
 export default async function Home() {
   // Featured Big 3 assets (DXY temporarily hidden - FMP requires premium)
+  // Using Fibonacci design system with golden ratio layout
   const featuredAssets = ['bitcoin', 'spy', 'gold'];
   
   // Define asset categories (excluding featured assets to avoid duplicates)
