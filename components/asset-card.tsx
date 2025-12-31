@@ -117,7 +117,7 @@ export function AssetCard({
     padding = 'p-8' 
   }: { 
     children: React.ReactNode; 
-    padding?: 'p-8' | 'p-6';
+    padding?: string;
   }) => {
     const cardClasses = `relative rounded-2xl border overflow-hidden bg-neutral-950/90 ${padding} ${theme.border} transition-all hover:bg-white/5 cursor-pointer`;
     
