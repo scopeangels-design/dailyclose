@@ -21,17 +21,43 @@ export async function GET() {
     });
 
     if (!response.ok) {
+      const errorText = await response.text().catch(() => '');
       console.error(`❌ FMP News API Error: Status ${response.status}`);
-      return NextResponse.json(
-        { error: 'Failed to fetch news' },
-        { status: response.status }
-      );
+      console.error(`   Error Response: ${errorText.substring(0, 200)}`);
+      
+      // Try alternative endpoint if general-news fails
+      if (response.status === 404) {
+        console.log('⚠️ general-news endpoint not found, trying stock_news...');
+        const altUrl = `${BASE_URL}/stock_news?limit=20&apikey=${FMP_API_KEY}`;
+        const altResponse = await fetch(altUrl, {
+          next: { revalidate: 300 },
+        });
+        
+        if (altResponse.ok) {
+          const altData = await altResponse.json();
+          return NextResponse.json(Array.isArray(altData) ? altData : []);
+        }
+      }
+      
+      return NextResponse.json([]); // Return empty array instead of error
     }
 
     const data = await response.json();
     
-    // Return the news data
-    return NextResponse.json(data);
+    // FMP general-news returns an array of news items
+    // Map to expected format if needed
+    if (Array.isArray(data)) {
+      return NextResponse.json(data);
+    }
+    
+    // If it's an object with a data property, extract it
+    if (data && Array.isArray(data.data)) {
+      return NextResponse.json(data.data);
+    }
+    
+    // Return empty array if structure is unexpected
+    console.warn('⚠️ Unexpected FMP news response structure:', typeof data);
+    return NextResponse.json([]);
   } catch (error) {
     console.error('❌ Error fetching news:', error);
     return NextResponse.json(

@@ -10,36 +10,43 @@ export async function GET() {
     );
   }
 
-  // FMP Social Sentiment endpoint - try v4 first
-  // Note: This endpoint may require a higher subscription tier
-  const url = `https://financialmodelingprep.com/api/v4/social-sentiment/trending?apikey=${FMP_API_KEY}`;
+  // Try multiple FMP sentiment endpoints
+  // The sentiment endpoint may not be available on all plans
+  const endpoints = [
+    `https://financialmodelingprep.com/api/v4/social-sentiment/trending?apikey=${FMP_API_KEY}`,
+    `https://financialmodelingprep.com/stable/social-sentiment?apikey=${FMP_API_KEY}`,
+  ];
   
-  try {
-    const res = await fetch(url, {
-      next: { revalidate: 3600 }, // Cache 1 hour
-    });
-    
-    const response = await res;
-    
-    if (!response.ok) {
-      // If endpoint doesn't exist or requires premium, return empty array
-      if (response.status === 404 || response.status === 402 || response.status === 403) {
-        console.warn(`⚠️ FMP Sentiment API not available (${response.status}) - may require premium subscription`);
-        return NextResponse.json([]); // Return empty array so UI doesn't break
-      }
+  for (const url of endpoints) {
+    try {
+      const res = await fetch(url, {
+        next: { revalidate: 3600 }, // Cache 1 hour
+      });
       
-      const errorText = await response.text().catch(() => '');
-      console.error(`FMP Sentiment API Error ${response.status}:`, errorText.substring(0, 200));
-      return NextResponse.json([]); // Return empty array on error
+      if (res.ok) {
+        const data = await res.json();
+        // Handle different response structures
+        if (Array.isArray(data)) {
+          return NextResponse.json(data);
+        }
+        if (data && Array.isArray(data.data)) {
+          return NextResponse.json(data.data);
+        }
+        if (data && data.symbols && Array.isArray(data.symbols)) {
+          return NextResponse.json(data.symbols);
+        }
+      } else if (res.status !== 404) {
+        // If it's not 404, log the error but continue to next endpoint
+        const errorText = await res.text().catch(() => '');
+        console.warn(`FMP Sentiment endpoint ${url} returned ${res.status}:`, errorText.substring(0, 100));
+      }
+    } catch (error) {
+      // Continue to next endpoint
+      continue;
     }
-    
-    const data = await response.json();
-    return NextResponse.json(Array.isArray(data) ? data : []);
-  } catch (error) {
-    console.error('Sentiment Fetch Error:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch sentiment' },
-      { status: 500 }
-    );
   }
+  
+  // If all endpoints fail, return empty array with a message
+  console.warn('⚠️ FMP Sentiment API not available - may require premium subscription');
+  return NextResponse.json([]);
 }
