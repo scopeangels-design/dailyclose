@@ -35,7 +35,7 @@ const SYMBOL_MAP: Record<string, string> = {
   'GC=F': 'GCUSD',
   'SI=F': 'SIUSD',
   'CL=F': 'USO', // Map to USO (United States Oil Fund ETF) - FMP compatible
-  'DX-Y.NYB': 'UUP', // Map to UUP (Invesco DB US Dollar Index Fund) - FMP compatible
+  'DX-Y.NYB': 'DX', // Try real Dollar Index ticker first
   '^TNX': 'IEF', // Map to IEF (7-10 Year Treasury Bond ETF) - FMP compatible
   '^VIX': '^VIX',
   'SPY': 'SPY',

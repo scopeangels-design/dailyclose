@@ -13,7 +13,7 @@ type Post = {
 };
 
 export function SocialFeed() {
-  const [activeTab, setActiveTab] = useState<'reddit' | 'sentiment' | 'pol'>('reddit');
+  const [activeTab, setActiveTab] = useState<'reddit' | 'sentiment' | 'biz'>('reddit');
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -22,10 +22,10 @@ export function SocialFeed() {
     setPosts([]); // Clear old posts on switch
 
     if (activeTab === 'reddit') {
-      // Parallel Fetch: WSB + CryptoCurrency
+      // Parallel Fetch: WSB + CryptoCurrency (via proxy to avoid CORS)
       Promise.all([
-        fetch('https://www.reddit.com/r/wallstreetbets/top.json?limit=10').then(r => r.json()),
-        fetch('https://www.reddit.com/r/CryptoCurrency/top.json?limit=10').then(r => r.json())
+        fetch('/api/reddit?subreddit=wallstreetbets&limit=10').then(r => r.json()),
+        fetch('/api/reddit?subreddit=CryptoCurrency&limit=10').then(r => r.json())
       ]).then(([wsb, crypto]) => {
         const wsbItems = wsb.data?.children?.map((c: any) => ({ ...c.data, source: 'r/WSB' })) || [];
         const cryptoItems = crypto.data?.children?.map((c: any) => ({ ...c.data, source: 'r/CC' })) || [];
@@ -68,8 +68,8 @@ export function SocialFeed() {
           setLoading(false);
         });
     } else {
-      // Fetch /pol/
-      fetch('/api/pol')
+      // Fetch /biz/
+      fetch('/api/biz')
         .then(res => res.json())
         .then(data => {
           let threads: any[] = [];
@@ -92,16 +92,16 @@ export function SocialFeed() {
             return {
               id: String(t.no),
               title: title,
-              url: `https://boards.4chan.org/pol/thread/${t.no}`,
+              url: `https://boards.4chan.org/biz/thread/${t.no}`,
               score: t.replies || 0,
-              label: '/pol/',
+              label: '/biz/',
               color: 'text-green-600'
             };
           }));
           setLoading(false);
         })
         .catch(err => {
-          console.error('Error fetching /pol/:', err);
+          console.error('Error fetching /biz/:', err);
           setLoading(false);
         });
     }
@@ -111,16 +111,16 @@ export function SocialFeed() {
     <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-6">
       <div className="mb-4">
         <h2 className="text-xl font-bold text-white mb-2">Market Pulse</h2>
-        {activeTab === 'pol' && (
+        {activeTab === 'biz' && (
           <p className="text-xs text-yellow-400 font-semibold">⚠️ Warning: Unfiltered</p>
         )}
       </div>
 
-      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'reddit' | 'sentiment' | 'pol')}>
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'reddit' | 'sentiment' | 'biz')}>
         <TabsList className="mb-4">
           <TabsTrigger value="reddit">Reddit</TabsTrigger>
           <TabsTrigger value="sentiment">Sentiment</TabsTrigger>
-          <TabsTrigger value="pol">/pol/</TabsTrigger>
+          <TabsTrigger value="biz">/biz/</TabsTrigger>
         </TabsList>
 
         <TabsContent value={activeTab}>
