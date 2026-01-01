@@ -24,12 +24,12 @@ export function SocialFeed() {
         // Combine & Sort by Score
         const combined = [...wsbItems, ...cryptoItems].sort((a, b) => b.score - a.score).slice(0, 15);
         
-        setPosts(combined.map(p => ({
-          id: p.id,
-          title: p.title,
+        setPosts(combined.map((p: any) => ({
+          id: p.id || String(Math.random()),
+          title: p.title || 'No title',
           url: p.url?.startsWith('http') ? p.url : `https://reddit.com${p.permalink || ''}`,
           score: p.score || 0,
-          label: p.source,
+          label: p.source || 'r/Unknown',
           color: p.source === 'r/WSB' ? 'text-orange-400' : 'text-blue-400'
         })));
         setLoading(false);
@@ -40,9 +40,15 @@ export function SocialFeed() {
     // --- TAB 2: SENTIMENT (Market Movers) ---
     } else if (activeTab === 'sentiment') {
       fetch('/api/sentiment')
-        .then(res => res.json())
+        .then(res => {
+          if (!res.ok) {
+            console.error('Sentiment API error:', res.status);
+            return [];
+          }
+          return res.json();
+        })
         .then(data => {
-          if (Array.isArray(data)) {
+          if (Array.isArray(data) && data.length > 0) {
             const formatted = data.map((item: any) => {
               // Map symbol to slug format for internal links
               let slug = '';

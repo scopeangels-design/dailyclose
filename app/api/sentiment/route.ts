@@ -24,18 +24,27 @@ export async function GET() {
     
     const data = await res.json();
 
+    // Handle if data is not an array
+    if (!Array.isArray(data)) {
+      console.warn('⚠️ Sentiment API returned non-array data:', typeof data);
+      return NextResponse.json([]);
+    }
+
     // Transform into 'Sentiment' style objects
-    const sentimentItems = data.map((item: any) => ({
-      symbol: item.symbol,
-      sentiment: item.changesPercentage >= 0 ? 1 : -1,
-      score: Math.abs(item.changesPercentage),
-      label: item.changesPercentage >= 0 ? 'Bullish' : 'Bearish',
-      changesPercentage: item.changesPercentage,
-    }));
+    const sentimentItems = data
+      .filter((item: any) => item && item.symbol && item.changesPercentage !== undefined)
+      .map((item: any) => ({
+        symbol: item.symbol,
+        sentiment: item.changesPercentage >= 0 ? 1 : -1,
+        score: Math.abs(item.changesPercentage || 0),
+        label: item.changesPercentage >= 0 ? 'Bullish' : 'Bearish',
+        changesPercentage: item.changesPercentage || 0,
+      }));
     
     // Sort by biggest moves
     sentimentItems.sort((a: any, b: any) => b.score - a.score);
 
+    console.log(`✅ Sentiment API: Returning ${sentimentItems.length} items`);
     return NextResponse.json(sentimentItems);
   } catch (error) {
     console.error('Sentiment Fetch Error:', error);

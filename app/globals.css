@@ -163,7 +163,14 @@
   }
   
   .animate-scroll {
-    animation: scroll 60s linear infinite;
+    animation: scroll 30s linear infinite;
+  }
+  
+  /* Faster animation on mobile */
+  @media (max-width: 768px) {
+    .animate-scroll {
+      animation: scroll 20s linear infinite;
+    }
   }
 
   /* Custom Scrollbar */
