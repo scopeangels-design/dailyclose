@@ -68,26 +68,93 @@ export function FeaturedGrid({ assets }: FeaturedGridProps) {
         <TimeframeToggle value={timeframe} onChange={setTimeframe} />
       </div>
       
-      {/* Fibonacci Grid: 2x2 on mobile, 4 columns on desktop */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[21px]">
-        {assets.map((asset) => (
-          <AssetCard
-            key={asset.slug}
-            name={asset.name}
-            price={asset.price}
-            change24h={asset.change24h}
-            prevClose={asset.prevClose}
-            marketStatus={asset.marketStatus}
-            assetType={asset.assetType}
-            isHero={true}
-            slug={asset.slug}
-            targetDate={getTargetDate(asset)}
-            timerLabel={getTimerLabel(asset)}
-            targetTimeString={getTargetTimeString(asset)}
-            hideTimer={false}
-            error={asset.error}
-          />
-        ))}
+      {/* Fibonacci Grid: Golden Ratio Layout for 3 cards */}
+      {/* On mobile: stack, on desktop: asymmetric golden ratio (38.2% + 30.9% + 30.9%) */}
+      <div className="flex flex-col lg:flex-row gap-[21px]">
+        {assets.length === 3 ? (
+          <>
+            {/* First card: 38.2% (golden ratio) */}
+            <div className="w-full lg:w-[38.2%]">
+              <AssetCard
+                key={assets[0].slug}
+                name={assets[0].name}
+                price={assets[0].price}
+                change24h={assets[0].change24h}
+                prevClose={assets[0].prevClose}
+                marketStatus={assets[0].marketStatus}
+                assetType={assets[0].assetType}
+                isHero={true}
+                slug={assets[0].slug}
+                targetDate={getTargetDate(assets[0])}
+                timerLabel={getTimerLabel(assets[0])}
+                targetTimeString={getTargetTimeString(assets[0])}
+                hideTimer={false}
+                error={assets[0].error}
+              />
+            </div>
+            {/* Second and third cards: 30.9% each (remaining 61.8% split) */}
+            <div className="flex flex-col lg:flex-row gap-[21px] w-full lg:w-[61.8%]">
+              <div className="w-full lg:w-[50%]">
+                <AssetCard
+                  key={assets[1].slug}
+                  name={assets[1].name}
+                  price={assets[1].price}
+                  change24h={assets[1].change24h}
+                  prevClose={assets[1].prevClose}
+                  marketStatus={assets[1].marketStatus}
+                  assetType={assets[1].assetType}
+                  isHero={true}
+                  slug={assets[1].slug}
+                  targetDate={getTargetDate(assets[1])}
+                  timerLabel={getTimerLabel(assets[1])}
+                  targetTimeString={getTargetTimeString(assets[1])}
+                  hideTimer={false}
+                  error={assets[1].error}
+                />
+              </div>
+              <div className="w-full lg:w-[50%]">
+                <AssetCard
+                  key={assets[2].slug}
+                  name={assets[2].name}
+                  price={assets[2].price}
+                  change24h={assets[2].change24h}
+                  prevClose={assets[2].prevClose}
+                  marketStatus={assets[2].marketStatus}
+                  assetType={assets[2].assetType}
+                  isHero={true}
+                  slug={assets[2].slug}
+                  targetDate={getTargetDate(assets[2])}
+                  timerLabel={getTimerLabel(assets[2])}
+                  targetTimeString={getTargetTimeString(assets[2])}
+                  hideTimer={false}
+                  error={assets[2].error}
+                />
+              </div>
+            </div>
+          </>
+        ) : (
+          /* Fallback: equal grid if not exactly 3 cards */
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-[21px] w-full">
+            {assets.map((asset) => (
+              <AssetCard
+                key={asset.slug}
+                name={asset.name}
+                price={asset.price}
+                change24h={asset.change24h}
+                prevClose={asset.prevClose}
+                marketStatus={asset.marketStatus}
+                assetType={asset.assetType}
+                isHero={true}
+                slug={asset.slug}
+                targetDate={getTargetDate(asset)}
+                timerLabel={getTimerLabel(asset)}
+                targetTimeString={getTargetTimeString(asset)}
+                hideTimer={false}
+                error={asset.error}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
