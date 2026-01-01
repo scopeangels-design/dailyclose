@@ -18,9 +18,8 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  // Featured Big 4 assets - restored with FMP-compatible ETFs
-  // Using Fibonacci design system with golden ratio layout
-  const featuredAssets = ['bitcoin', 'spy', 'dxy', 'gold'];
+  // Featured Big 3 assets - Using Fibonacci design system with golden ratio layout
+  const featuredAssets = ['bitcoin', 'spy', 'gold'];
   
   // Define asset categories (excluding featured assets to avoid duplicates)
   const cryptoAssets = ['ethereum', 'solana', 'cardano', 'xrp', 'link', 'bnb', 'doge'];

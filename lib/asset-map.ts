@@ -20,7 +20,7 @@ export const ASSET_MAP: Record<string, { symbol: string; name: string; type: 'cr
   meta: { symbol: 'META', name: 'Meta', type: 'stock', slug: 'meta-daily-close' },
   // Macro
   spy: { symbol: 'SPY', name: 'S&P 500', type: 'stock', slug: 'spy-daily-close' },
-  dxy: { symbol: 'DX-Y.NYB', name: 'Dollar Index', type: 'forex', slug: 'dxy-daily-close' },
+  dxy: { symbol: 'DX-Y.NYB', name: 'UUP', type: 'forex', slug: 'dxy-daily-close' },
   gold: { symbol: 'GC=F', name: 'Gold', type: 'commodity', slug: 'gold-daily-close' },
   silver: { symbol: 'SI=F', name: 'Silver', type: 'commodity', slug: 'silver-daily-close' },
   crude: { symbol: 'CL=F', name: 'Crude Oil', type: 'commodity', slug: 'crude-oil-daily-close' },
