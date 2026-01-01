@@ -10,43 +10,38 @@ export async function GET() {
     );
   }
 
-  // Try multiple FMP sentiment endpoints
-  // The sentiment endpoint may not be available on all plans
-  const endpoints = [
-    `https://financialmodelingprep.com/api/v4/social-sentiment/trending?apikey=${FMP_API_KEY}`,
-    `https://financialmodelingprep.com/stable/social-sentiment?apikey=${FMP_API_KEY}`,
-  ];
-  
-  for (const url of endpoints) {
-    try {
-      const res = await fetch(url, {
-        next: { revalidate: 3600 }, // Cache 1 hour
-      });
-      
-      if (res.ok) {
-        const data = await res.json();
-        // Handle different response structures
-        if (Array.isArray(data)) {
-          return NextResponse.json(data);
-        }
-        if (data && Array.isArray(data.data)) {
-          return NextResponse.json(data.data);
-        }
-        if (data && data.symbols && Array.isArray(data.symbols)) {
-          return NextResponse.json(data.symbols);
-        }
-      } else if (res.status !== 404) {
-        // If it's not 404, log the error but continue to next endpoint
-        const errorText = await res.text().catch(() => '');
-        console.warn(`FMP Sentiment endpoint ${url} returned ${res.status}:`, errorText.substring(0, 100));
-      }
-    } catch (error) {
-      // Continue to next endpoint
-      continue;
+  // Fetching Top Retail Stocks (Included in Starter Plan)
+  const url = `https://financialmodelingprep.com/api/v3/quote/NVDA,TSLA,GME,AMD,COIN,BTCUSD,ETHUSD,MSTR?apikey=${FMP_API_KEY}`;
+
+  try {
+    const res = await fetch(url, {
+      next: { revalidate: 60 },
+    });
+    
+    if (!res.ok) {
+      throw new Error(`FMP Error: ${res.status}`);
     }
+    
+    const data = await res.json();
+
+    // Transform into 'Sentiment' style objects
+    const sentimentItems = data.map((item: any) => ({
+      symbol: item.symbol,
+      sentiment: item.changesPercentage >= 0 ? 1 : -1,
+      score: Math.abs(item.changesPercentage),
+      label: item.changesPercentage >= 0 ? 'Bullish' : 'Bearish',
+      changesPercentage: item.changesPercentage,
+    }));
+    
+    // Sort by biggest moves (Heat)
+    sentimentItems.sort((a: any, b: any) => b.score - a.score);
+
+    return NextResponse.json(sentimentItems);
+  } catch (error) {
+    console.error('❌ Error fetching sentiment:', error);
+    return NextResponse.json(
+      { error: 'Failed to fetch pulse' },
+      { status: 500 }
+    );
   }
-  
-  // If all endpoints fail, return empty array with a message
-  console.warn('⚠️ FMP Sentiment API not available - may require premium subscription');
-  return NextResponse.json([]);
 }

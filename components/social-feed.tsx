@@ -47,20 +47,28 @@ export function SocialFeed() {
         setLoading(false);
       });
     } else if (activeTab === 'sentiment') {
-      // Fetch FMP Trending
+      // Fetch Market Movers (Market Pulse)
       fetch('/api/sentiment')
         .then(res => res.json())
         .then(data => {
-          // Handle FMP response structure
+          // Handle new sentiment format (from quote data)
           const items = Array.isArray(data) ? data.slice(0, 15) : [];
-          setPosts(items.map((item: any) => ({
-            id: item.symbol || item.ticker || String(Math.random()),
-            title: `$${item.symbol || item.ticker} - Sentiment: ${(item.sentiment || 0).toFixed(2)}`,
-            url: `/${(item.symbol || item.ticker).toLowerCase()}-daily-close`,
-            score: item.stocktwitsPosts || item.posts || 0,
-            label: (item.sentiment || 0) >= 0 ? 'Bullish' : 'Bearish',
-            color: (item.sentiment || 0) >= 0 ? 'text-green-400' : 'text-red-400'
-          })));
+          setPosts(items.map((item: any) => {
+            // Map symbol to slug format
+            let slug = '';
+            if (item.symbol === 'BTCUSD') slug = 'bitcoin-daily-close';
+            else if (item.symbol === 'ETHUSD') slug = 'ethereum-daily-close';
+            else slug = `${item.symbol.toLowerCase()}-daily-close`;
+            
+            return {
+              id: item.symbol || String(Math.random()),
+              title: `$${item.symbol} - ${item.changesPercentage >= 0 ? '+' : ''}${item.changesPercentage?.toFixed(2) || '0.00'}%`,
+              url: `/${slug}`,
+              score: item.score || Math.abs(item.changesPercentage || 0),
+              label: item.label || (item.sentiment >= 0 ? 'Bullish' : 'Bearish'),
+              color: item.sentiment >= 0 ? 'text-green-400' : 'text-red-400'
+            };
+          }));
           setLoading(false);
         })
         .catch(err => {
