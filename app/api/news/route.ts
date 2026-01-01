@@ -10,8 +10,8 @@ export async function GET() {
     );
   }
 
-  // Using v3 General News (Included in Starter Plan)
-  const url = `https://financialmodelingprep.com/api/v3/general_news?limit=20&apikey=${FMP_API_KEY}`;
+  // The STABLE General News endpoint (Required for new accounts)
+  const url = `https://financialmodelingprep.com/stable/news/general-latest?limit=20&apikey=${FMP_API_KEY}`;
 
   try {
     const res = await fetch(url, {
@@ -25,7 +25,7 @@ export async function GET() {
     const data = await res.json();
     return NextResponse.json(data);
   } catch (error) {
-    console.error('❌ Error fetching news:', error);
+    console.error('News Fetch Error:', error);
     return NextResponse.json(
       { error: 'Failed to fetch news' },
       { status: 500 }
