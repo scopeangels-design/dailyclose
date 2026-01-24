@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
 export function SocialFeed() {
-  const [activeTab, setActiveTab] = useState<'reddit' | 'sentiment' | 'biz'>('reddit');
+  const [activeTab, setActiveTab] = useState<'reddit' | 'biz'>('reddit');
   const [posts, setPosts] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -37,43 +37,7 @@ export function SocialFeed() {
         console.error('Reddit fetch error:', err);
         setLoading(false);
       });
-    // --- TAB 2: SENTIMENT (Market Movers) ---
-    } else if (activeTab === 'sentiment') {
-      fetch('/api/sentiment')
-        .then(res => {
-          if (!res.ok) {
-            console.error('Sentiment API error:', res.status);
-            return [];
-          }
-          return res.json();
-        })
-        .then(data => {
-          if (Array.isArray(data) && data.length > 0) {
-            const formatted = data.map((item: any) => {
-              // Map symbol to slug format for internal links
-              let slug = '';
-              if (item.symbol === 'BTCUSD') slug = 'bitcoin-daily-close';
-              else if (item.symbol === 'ETHUSD') slug = 'ethereum-daily-close';
-              else slug = `${item.symbol.toLowerCase()}-daily-close`;
-              
-              return {
-                id: item.symbol || String(Math.random()),
-                // Format: $NVDA is Bullish (+5.2%)
-                title: `$${item.symbol} is ${item.label} (${item.changesPercentage >= 0 ? '+' : ''}${item.changesPercentage?.toFixed(2) || item.score?.toFixed(2) || '0.00'}%)`,
-                url: `/${slug}`,
-                score: item.score?.toFixed(2) + '%' || '0.00%',
-                label: item.label || (item.sentiment >= 0 ? 'Bullish' : 'Bearish'),
-                color: item.label === 'Bullish' || item.sentiment >= 0 ? 'text-green-400' : 'text-red-400'
-              };
-            });
-            setPosts(formatted);
-          }
-          setLoading(false);
-        }).catch(err => {
-          console.error('Sentiment fetch error:', err);
-          setLoading(false);
-        });
-    // --- TAB 3: /BIZ/ (4chan) ---
+    // --- TAB 2: /BIZ/ (4chan) ---
     } else {
       fetch('/api/biz')
         .then(res => res.json())
@@ -117,14 +81,13 @@ export function SocialFeed() {
       <div className="mb-4">
         <h2 className="text-xl font-bold text-white mb-2">Market Pulse</h2>
         {activeTab === 'biz' && (
-          <p className="text-xs text-yellow-400 font-semibold">⚠️ Warning: Unfiltered</p>
+          <p className="text-xs text-yellow-400 font-semibold">Warning: Unfiltered</p>
         )}
       </div>
 
-      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'reddit' | 'sentiment' | 'biz')}>
-        <TabsList className="mb-4">
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'reddit' | 'biz')}>
+        <TabsList className="mb-4 grid-cols-2">
           <TabsTrigger value="reddit">Reddit</TabsTrigger>
-          <TabsTrigger value="sentiment">Sentiment</TabsTrigger>
           <TabsTrigger value="biz">/biz/</TabsTrigger>
         </TabsList>
 
@@ -149,7 +112,7 @@ export function SocialFeed() {
                     {post.label}
                   </span>
                   <span className='flex items-center gap-1 text-[10px] text-neutral-500'>
-                    {activeTab === 'sentiment' ? 'Move:' : '🔥'} {post.score}
+                    🔥 {post.score}
                   </span>
                 </div>
                 <h3 className='leading-snug text-sm font-medium text-neutral-200 group-hover:text-white'>

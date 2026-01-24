@@ -1,12 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { AssetCard } from './asset-card';
 import { TimeframeToggle, Timeframe } from './timeframe-toggle';
 import { getNextWeeklyClose, getNextMonthlyClose, AssetType, MarketStatus, formatTargetTime } from '@/lib/timer';
-import { getSessionTheme } from '@/lib/theme';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { ASSET_MAP } from '@/lib/asset-map';
 
 interface AssetData {
   name: string;
@@ -28,9 +26,17 @@ interface MarketDashboardProps {
 }
 
 export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: MarketDashboardProps) {
+  const [mounted, setMounted] = useState(false);
   const [timeframe, setTimeframe] = useState<Timeframe>('daily');
 
+  // Ensure client-side only rendering for date-dependent content
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const getTargetDate = (asset: AssetData): Date | undefined => {
+    if (!mounted) return undefined;
+    
     if (timeframe === 'daily') {
       if (asset.marketStatusInfo) {
         return asset.marketStatusInfo.target;
@@ -59,6 +65,8 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
   };
 
   const getTargetTimeString = (asset: AssetData): string | undefined => {
+    if (!mounted) return undefined;
+    
     const targetDate = getTargetDate(asset);
     if (!targetDate) return undefined;
     

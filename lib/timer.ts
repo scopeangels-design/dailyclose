@@ -560,4 +560,3 @@ export function getMarketStatus(type: 'stock' | 'dxy'): MarketStatus {
     }
   }
 }
-

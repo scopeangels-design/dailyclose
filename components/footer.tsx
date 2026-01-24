@@ -1,12 +1,10 @@
 import Link from 'next/link';
 
 export function Footer() {
-  const currentYear = new Date().getFullYear();
-
   return (
     <footer className="py-8 border-t border-neutral-800 mt-12 text-center">
       <p className="text-neutral-500 text-sm mb-2">
-        © {currentYear} DailyClose. All rights reserved.
+        © <span suppressHydrationWarning>{new Date().getFullYear()}</span> DailyClose. All rights reserved.
       </p>
       <div className="text-neutral-500 text-sm">
         <Link
