@@ -184,7 +184,7 @@ export default async function Home() {
           <EmailCapture />
         </div> */}
 
-        {/* Market Pulse Social Feed */}
+        {/* Market Pulse News Feed */}
         <div className="mb-[89px]">
           <SocialFeed />
         </div>
