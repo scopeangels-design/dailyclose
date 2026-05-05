@@ -1,5 +1,5 @@
 import { MetadataRoute } from 'next';
-import { ASSET_MAP } from '@/lib/data';
+import { ASSET_MAP } from '@/lib/asset-map';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = 'https://dailyclose.com';
@@ -19,6 +19,42 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'monthly',
       priority: 0.8,
     },
+    {
+      url: `${baseUrl}/weekly-close`,
+      lastModified: now,
+      changeFrequency: 'weekly',
+      priority: 0.8,
+    },
+    {
+      url: `${baseUrl}/about`,
+      lastModified: now,
+      changeFrequency: 'monthly',
+      priority: 0.6,
+    },
+    {
+      url: `${baseUrl}/contact`,
+      lastModified: now,
+      changeFrequency: 'yearly',
+      priority: 0.5,
+    },
+    {
+      url: `${baseUrl}/disclaimer`,
+      lastModified: now,
+      changeFrequency: 'yearly',
+      priority: 0.4,
+    },
+    {
+      url: `${baseUrl}/privacy`,
+      lastModified: now,
+      changeFrequency: 'yearly',
+      priority: 0.4,
+    },
+    {
+      url: `${baseUrl}/terms`,
+      lastModified: now,
+      changeFrequency: 'yearly',
+      priority: 0.4,
+    },
   ];
 
   // Add all asset pages
@@ -33,4 +69,3 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return routes;
 }
-

@@ -13,17 +13,43 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const baseUrl = 'https://dailyclose.com';
+
 export const metadata: Metadata = {
-  metadataBase: new URL('https://dailyclose.com'),
+  metadataBase: new URL(baseUrl),
   title: "Daily Close - Your Source for Crypto and Global Market Closes",
-  description: "Track official market closes for cryptocurrency, stocks, and forex. Never miss a daily close.",
+  description: "Track daily close times, previous closes, and market session context for crypto, stocks, and macro assets.",
+  alternates: {
+    canonical: baseUrl,
+  },
   openGraph: {
-    url: 'https://dailyclose.com',
+    url: baseUrl,
     siteName: 'Daily Close',
   },
   twitter: {
     card: 'summary_large_image',
   },
+};
+
+function sanitizeJsonLd(obj: object): string {
+  return JSON.stringify(obj).replace(/</g, '\\u003c');
+}
+
+const organizationJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: 'Daily Close',
+  url: baseUrl,
+  logo: `${baseUrl}/logo.png`,
+  description: 'Track daily close times, previous closes, and market session context for cryptocurrency, stocks, and macro assets.',
+};
+
+const websiteJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'Daily Close',
+  url: baseUrl,
+  description: 'Your source for crypto and global market close times.',
 };
 
 export default function RootLayout({
@@ -33,6 +59,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        <link rel="alternate" type="application/rss+xml" href={`${baseUrl}/api/rss`} title="Daily Close RSS" />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: sanitizeJsonLd(organizationJsonLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: sanitizeJsonLd(websiteJsonLd) }} />
+      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >

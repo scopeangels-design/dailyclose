@@ -1,7 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { getYahooFinanceData, ASSET_MAP } from '@/lib/data';
 import { MarketDashboard } from '@/components/market-dashboard';
-import { EmailCapture } from '@/components/email-capture';
 import { Footer } from '@/components/footer';
 import { Logo } from '@/components/logo';
 import { FeaturedGrid } from '@/components/featured-grid';
@@ -12,9 +11,26 @@ import type { AssetResult } from '@/lib/types';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 
+const baseUrl = 'https://dailyclose.com';
+
 export const metadata: Metadata = {
-  title: 'Daily Close - Market Dashboard for Crypto, Stocks & Macro',
-  description: 'Institutional grade market data dashboard. Track official closes for cryptocurrency, Magnificent 7 stocks, and macro assets. Never miss a daily close.',
+  title: 'Daily Close Times for Crypto, Stocks & Macro | DailyClose',
+  description: "Track today's daily close, previous close, and next close time for Bitcoin, Ethereum, Solana, S&P 500, gold, silver, Treasury yields, and more.",
+  alternates: {
+    canonical: baseUrl,
+  },
+  openGraph: {
+    title: 'Daily Close Times for Crypto, Stocks & Macro | DailyClose',
+    description: "Track today's daily close, previous close, and next close time for Bitcoin, Ethereum, Solana, S&P 500, gold, silver, Treasury yields, and more.",
+    url: baseUrl,
+    siteName: 'Daily Close',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Daily Close Times for Crypto, Stocks & Macro | DailyClose',
+    description: "Track today's close context for Bitcoin, Ethereum, Solana, S&P 500, gold, silver, Treasury yields, and more.",
+  },
 };
 
 export default async function Home() {
@@ -75,6 +91,36 @@ export default async function Home() {
 
       {/* Main Content */}
       <main className="container mx-auto px-[21px] py-[34px] pb-20">
+        <section className="mb-[55px] max-w-5xl">
+          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-blue-400 mb-[13px]">
+            Market close reference
+          </p>
+          <h1 className="text-[42px] md:text-[55px] font-bold leading-tight text-white mb-[21px]">
+            Daily close times for crypto, stocks, and macro markets
+          </h1>
+          <p className="text-neutral-400 text-base md:text-lg leading-relaxed max-w-3xl mb-[21px]">
+            DailyClose tracks current prices, previous closes from our data provider, and countdowns to common daily,
+            weekly, and monthly close reference points for major crypto, equity, and macro assets.
+          </p>
+          <div className="flex flex-wrap gap-[13px]">
+            <Button asChild variant="outline" className="h-auto py-2 px-4">
+              <Link href="/bitcoin-daily-close">Bitcoin daily close</Link>
+            </Button>
+            <Button asChild variant="outline" className="h-auto py-2 px-4">
+              <Link href="/ethereum-daily-close">Ethereum daily close</Link>
+            </Button>
+            <Button asChild variant="outline" className="h-auto py-2 px-4">
+              <Link href="/solana-daily-close">Solana daily close</Link>
+            </Button>
+            <Button asChild variant="outline" className="h-auto py-2 px-4">
+              <Link href="/weekly-close">Weekly close</Link>
+            </Button>
+            <Button asChild variant="outline" className="h-auto py-2 px-4">
+              <Link href="/methodology">Methodology</Link>
+            </Button>
+          </div>
+        </section>
+
         {/* Featured Big 4 Grid - Always visible at top */}
         <FeaturedGrid assets={featuredData} />
 
@@ -86,8 +132,37 @@ export default async function Home() {
         />
 
         {/* All Daily Closes Navigation */}
-        <section className="mb-[55px]">
+        <section className="mb-[55px]" id="all-daily-closes">
           <h2 className="text-[34px] font-bold mb-[34px]">All Daily Closes</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-[21px] mb-[34px]">
+            <div id="crypto-daily-closes" className="border border-neutral-800 bg-neutral-950/80 rounded-lg p-[21px]">
+              <h3 className="text-[21px] font-bold text-white mb-[8px]">Crypto daily close</h3>
+              <p className="text-sm text-neutral-400 mb-[13px]">
+                Crypto trades continuously, so traders commonly track the UTC candle close as the daily close.
+              </p>
+              <Link href="/bitcoin-daily-close" className="text-sm text-blue-400 hover:text-blue-300 underline">
+                Start with Bitcoin
+              </Link>
+            </div>
+            <div id="stock-daily-closes" className="border border-neutral-800 bg-neutral-950/80 rounded-lg p-[21px]">
+              <h3 className="text-[21px] font-bold text-white mb-[8px]">Stock daily close</h3>
+              <p className="text-sm text-neutral-400 mb-[13px]">
+                Follow previous closes and session countdowns for S&P 500 and large-cap technology stocks.
+              </p>
+              <Link href="/spy-daily-close" className="text-sm text-blue-400 hover:text-blue-300 underline">
+                View S&P 500
+              </Link>
+            </div>
+            <div id="macro-daily-closes" className="border border-neutral-800 bg-neutral-950/80 rounded-lg p-[21px]">
+              <h3 className="text-[21px] font-bold text-white mb-[8px]">Macro and commodities</h3>
+              <p className="text-sm text-neutral-400 mb-[13px]">
+                Track close context for gold, silver, crude oil, Treasury yields, VIX, and dollar strength.
+              </p>
+              <Link href="/gold-daily-close" className="text-sm text-blue-400 hover:text-blue-300 underline">
+                View gold
+              </Link>
+            </div>
+          </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-[21px]">
             {Object.entries(ASSET_MAP).map(([key, asset]) => (
                 <Button

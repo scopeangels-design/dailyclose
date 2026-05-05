@@ -20,6 +20,15 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Environment Variables
+
+For production (e.g. Vercel), add these so the **Market Pulse → Reddit** tab works (Reddit often blocks anonymous server requests from cloud IPs):
+
+- **REDDIT_CLIENT_ID** – From [Reddit App Preferences](https://www.reddit.com/prefs/apps): create a "script" app and use the short string under the app name.
+- **REDDIT_CLIENT_SECRET** – The "secret" from the same app.
+
+Without these, the Reddit feed will show "No posts available" in production but may work locally.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

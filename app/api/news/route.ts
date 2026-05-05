@@ -1,12 +1,16 @@
 import { NextResponse } from 'next/server';
 
+const noindexHeaders = {
+  'X-Robots-Tag': 'noindex, nofollow',
+};
+
 export async function GET() {
   const FMP_API_KEY = process.env.FMP_API_KEY;
   
   if (!FMP_API_KEY) {
     return NextResponse.json(
       { error: 'Server configuration error' },
-      { status: 500 }
+      { status: 500, headers: noindexHeaders }
     );
   }
 
@@ -23,12 +27,12 @@ export async function GET() {
     }
     
     const data = await res.json();
-    return NextResponse.json(data);
+    return NextResponse.json(data, { headers: noindexHeaders });
   } catch (error) {
     console.error('News Fetch Error:', error);
     return NextResponse.json(
       { error: 'Failed to fetch news' },
-      { status: 500 }
+      { status: 500, headers: noindexHeaders }
     );
   }
 }

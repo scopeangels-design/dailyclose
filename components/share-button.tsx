@@ -44,9 +44,10 @@ export function ShareButton({
     
     const sessionPctFormatted = formatPercent(sessionPct);
     const priceFormatted = formatPrice(price);
+    const prevCloseFormatted = prevClose !== null ? ` Previous close: ${formatPrice(prevClose)}.` : '';
     const url = `https://dailyclose.com/${slug}`;
     
-    const shareText = `${name} Daily Close: ${priceFormatted} (${sessionPctFormatted}% vs prev close, ${sessionLabel}). Track official closes: ${url}`;
+    const shareText = `${name} Daily Close: ${priceFormatted} (${sessionPctFormatted}% vs prev close, ${sessionLabel}).${prevCloseFormatted} Track daily close context: ${url}`;
 
     try {
       // Try Web Share API first (mobile)
@@ -90,5 +91,3 @@ export function ShareButton({
     </div>
   );
 }
-
-

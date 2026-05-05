@@ -1,0 +1,20 @@
+{
+  "name": "dailyclose-agent",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "pnpm run build && node --loader ts-node/esm src/index.ts",
+    "dev": "tsx watch src/index.ts"
+  },
+  "dependencies": {
+    "@elizaos/core": "latest",
+    "@elizaos/plugin-twitter": "latest",
+    "@elizaos/plugin-anthropic": "latest",
+    "dotenv": "^16.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.0.0"
+  }
+}
