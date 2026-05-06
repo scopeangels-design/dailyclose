@@ -15,6 +15,9 @@ export interface AssetInfo {
   slug: string;
   displayFormat?: 'currency' | 'percentage';
   percentageDivisor?: number;
+  isProxyInstrument?: boolean;
+  proxyFor?: string;
+  caveatLabel?: string;
 }
 
 // Processed asset data for components

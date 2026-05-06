@@ -196,6 +196,14 @@ export async function generateMetadata({ params }: SlugPageProps): Promise<Metad
     : `${assetInfo.name} Daily Close Price & Market Close | DailyClose`;
   const description = getMetadataDescription(assetName);
 
+  // FMP image CDN only resolves clean stock/ETF tickers (e.g. NVDA, SPY).
+  // Index, futures, and crypto-pair symbols (^VIX, ^TNX, GC=F, BTC-USD, etc.)
+  // do not have logos and would 404, breaking the OG card on those pages.
+  const ogImage =
+    assetInfo.type === 'stock' && /^[A-Z]+$/.test(assetInfo.symbol)
+      ? `https://image.financialmodelingprep.com/stable/image?symbol=${assetInfo.symbol}`
+      : null;
+
   return {
     title,
     description,
@@ -208,9 +216,7 @@ export async function generateMetadata({ params }: SlugPageProps): Promise<Metad
       type: 'website',
       url: canonicalUrl,
       siteName: 'Daily Close',
-      images: assetInfo.symbol
-        ? [`https://image.financialmodelingprep.com/stable/image?symbol=${assetInfo.symbol}`]
-        : [],
+      images: ogImage ? [ogImage] : [],
     },
     twitter: {
       card: 'summary_large_image',
@@ -306,9 +312,9 @@ export default async function SlugPage({ params }: SlugPageProps) {
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-8">
-        <div className="max-w-4xl mx-auto">
-          <nav className="text-sm text-neutral-500 mb-6" aria-label="Breadcrumb">
+      <main className="container mx-auto px-4 py-6 md:py-8">
+        <div className="max-w-5xl mx-auto">
+          <nav className="text-sm text-neutral-500 mb-4" aria-label="Breadcrumb">
             <ol className="flex flex-wrap items-center gap-2">
               <li>
                 <Link href="/" className="hover:text-white transition-colors">
@@ -326,62 +332,54 @@ export default async function SlugPage({ params }: SlugPageProps) {
             </ol>
           </nav>
 
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 text-neutral-400 hover:text-white transition-colors mb-6"
-          >
-            <ArrowLeft size={18} />
-            <span>Back to Dashboard</span>
-          </Link>
+          <section className="mb-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(360px,440px)] lg:items-start">
+            <div className="space-y-4">
+              <h1 className="text-4xl md:text-5xl font-bold text-white">
+                {assetInfo.name} Daily Close Time and Price
+              </h1>
 
-          <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">
-            {assetInfo.name} Daily Close Time and Price
-          </h1>
+              <p className="text-lg font-medium leading-relaxed text-white">
+                {isCrypto
+                  ? `${assetInfo.name}'s daily close is commonly tracked at 00:00 UTC.`
+                  : `${assetInfo.name}'s daily close follows the relevant market session and provider previous close reference.`}
+              </p>
 
-          <p className="text-neutral-400 text-lg leading-relaxed mb-6">
-            {pageDescription}
-          </p>
-
-          <section className="rounded-lg border border-neutral-800 bg-neutral-950/80 p-6 mb-8">
-            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-blue-400 mb-2">
-              Quick answer
-            </p>
-            {isCrypto ? (
-              <>
-                <h2 className="text-2xl font-bold text-white mb-3">
-                  {assetInfo.name}&apos;s daily close is commonly tracked at 00:00 UTC.
-                </h2>
+              {isCrypto ? (
                 <p className="text-neutral-400 leading-relaxed">
                   Crypto trades 24/7 and does not have a traditional market close. Traders commonly use the UTC daily
                   candle close as the daily close reference for {assetInfo.name}. DailyClose shows current price,
                   provider previous close, countdowns, and methodology context for {symbol}.
                 </p>
-              </>
-            ) : (
-              <>
-                <h2 className="text-2xl font-bold text-white mb-3">
-                  {assetInfo.name} daily close depends on the relevant market session.
-                </h2>
+              ) : (
                 <p className="text-neutral-400 leading-relaxed">
                   Traditional assets can be affected by exchange hours, weekends, holidays, and after-hours movement.
                   DailyClose shows current price, provider previous close, and session context while keeping methodology
                   caveats visible.
                 </p>
-              </>
-            )}
+              )}
+            </div>
+
+            <AssetCard
+              name={assetInfo.name}
+              price={data?.price ?? null}
+              change24h={data?.change24h ?? null}
+              prevClose={prevClose}
+              marketStatus={sessionTheme}
+              assetType={cardAssetType}
+              isHero={true}
+              slug={assetInfo.slug}
+              timerFirst={true}
+              error={!data}
+            />
           </section>
 
-          <AssetCard
-            name={assetInfo.name}
-            price={data?.price ?? null}
-            change24h={data?.change24h ?? null}
-            prevClose={prevClose}
-            marketStatus={sessionTheme}
-            assetType={cardAssetType}
-            isHero={true}
-            slug={assetInfo.slug}
-            error={!data}
-          />
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 text-neutral-400 hover:text-white transition-colors mb-8"
+          >
+            <ArrowLeft size={18} />
+            <span>Back to Dashboard</span>
+          </Link>
 
           <MarketAnalysis
             assetName={assetInfo.name}
@@ -392,6 +390,10 @@ export default async function SlugPage({ params }: SlugPageProps) {
           />
 
           <div className="mt-10 space-y-8">
+            <SeoSection id="asset-close-context" title={`${assetInfo.name} daily close context`}>
+              <p>{pageDescription}</p>
+            </SeoSection>
+
             {isCrypto ? (
               <>
                 <SeoSection id="daily-close-time" title={`What time is the ${assetInfo.name} daily close?`}>

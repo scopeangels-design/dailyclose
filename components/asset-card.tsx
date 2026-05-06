@@ -19,6 +19,7 @@ interface AssetCardProps {
   timerLabel?: string;
   targetTimeString?: string;
   hideTimer?: boolean;
+  timerFirst?: boolean;
   error?: boolean;
 }
 
@@ -35,22 +36,24 @@ export function AssetCard({
   timerLabel,
   targetTimeString,
   hideTimer = false,
+  timerFirst = false,
   error = false,
 }: AssetCardProps) {
   // Get asset config for display format (e.g., percentage for Treasury)
   const assetConfig = slug ? Object.values(ASSET_MAP).find(a => a.slug === slug) : null;
   const isPercentage = assetConfig?.displayFormat === 'percentage';
-  const percentageDivisor = assetConfig?.percentageDivisor ?? 10;
-  
+  const percentageDivisor = assetConfig?.percentageDivisor ?? 1;
+  const caveatLabel = assetConfig?.caveatLabel;
+  const isCrypto = assetType === 'crypto';
+
   const formatPrice = (value: number | null) => {
     if (value === null) return 'Loading...';
-    
-    // For percentage display (e.g., Treasury yields)
+
     if (isPercentage) {
       const percentage = value / percentageDivisor;
       return `${percentage.toFixed(2)}%`;
     }
-    
+
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'USD',
@@ -65,20 +68,17 @@ export function AssetCard({
     return `${sign}${value.toFixed(2)}%`;
   };
 
-  // Calculate session change percent (price vs prevClose)
-  // For Treasury, use the percentage values directly
   const calculateSessionChange = (): number | null => {
     if (price === null || prevClose === null || prevClose === 0) {
       return null;
     }
-    
-    // For percentage display assets, compare the percentage values
+
     if (isPercentage) {
       const currentPct = price / percentageDivisor;
       const prevPct = prevClose / percentageDivisor;
       return ((currentPct - prevPct) / prevPct) * 100;
     }
-    
+
     return ((price - prevClose) / prevClose) * 100;
   };
 
@@ -95,8 +95,11 @@ export function AssetCard({
   };
 
   const getPrevCloseLabel = () => {
-    return 'Prev Daily Close';
+    if (isCrypto) return 'Prev close (provider)';
+    return 'Previous session close';
   };
+
+  const getChangeLabel = () => (isCrypto ? '24h' : 'Session');
 
   const theme = getThemeClasses(marketStatus);
 
@@ -111,14 +114,27 @@ export function AssetCard({
     }
   };
 
-  // Shared card wrapper component to eliminate duplication
-  const CardWrapper = ({ 
-    children, 
-    padding = 'p-8' 
-  }: { 
-    children: React.ReactNode; 
-    padding?: string;
-  }) => {
+  const renderTimer = (spacingClass = 'mt-[34px]') => {
+    if (hideTimer) return null;
+
+    return (
+      <div className={spacingClass}>
+        <Timer
+          assetType={assetType}
+          showLabel={true}
+          targetDate={targetDate}
+          label={timerLabel}
+        />
+        {targetTimeString && (
+          <div className="text-xs text-neutral-500 mt-[8px]">
+            {targetTimeString}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderCardWrapper = (children: React.ReactNode, padding = 'p-8') => {
     const cardClasses = `relative rounded-2xl border overflow-hidden bg-neutral-950/90 ${padding} ${theme.border} transition-all hover:bg-white/5 cursor-pointer`;
     
     if (slug) {
@@ -151,8 +167,8 @@ export function AssetCard({
   };
 
   if (isHero) {
-    return (
-      <CardWrapper padding="p-[34px]">
+    return renderCardWrapper(
+      <>
         {/* Glow overlay */}
         <div className={`absolute inset-0 pointer-events-none ${theme.glow}`} />
         
@@ -182,6 +198,8 @@ export function AssetCard({
               )}
             </div>
           </div>
+
+          {timerFirst && renderTimer('mb-[34px]')}
           
           <div className="mb-[34px]">
             {error ? (
@@ -203,7 +221,12 @@ export function AssetCard({
                 )}
                 {change24h !== null && (
                   <div className="text-xs text-neutral-500 mb-[21px]">
-                    24h: {formatChange(change24h)}
+                    {getChangeLabel()}: {formatChange(change24h)}
+                  </div>
+                )}
+                {caveatLabel && (
+                  <div className="text-xs text-amber-400/90 mb-[13px]">
+                    {caveatLabel}
                   </div>
                 )}
                 <div className={`inline-block px-[13px] py-[5px] rounded-md text-sm font-semibold ${theme.chip}`}>
@@ -212,24 +235,11 @@ export function AssetCard({
               </>
             )}
           </div>
-          
-          {!hideTimer && (
-            <div className="mt-[34px]">
-              <Timer 
-                assetType={assetType} 
-                showLabel={true}
-                targetDate={targetDate}
-                label={timerLabel}
-              />
-              {targetTimeString && (
-                <div className="text-xs text-neutral-500 mt-[8px]">
-                  {targetTimeString}
-                </div>
-              )}
-            </div>
-          )}
+
+          {!timerFirst && renderTimer()}
         </div>
-      </CardWrapper>
+      </>,
+      'p-[34px]'
     );
   }
 
@@ -244,8 +254,8 @@ export function AssetCard({
     }
   };
 
-  return (
-    <CardWrapper padding="p-[21px]">
+  return renderCardWrapper(
+    <>
       {/* Glow overlay */}
       <div className={`absolute inset-0 pointer-events-none ${theme.glow}`} />
       
@@ -296,13 +306,18 @@ export function AssetCard({
               )}
               {change24h !== null && (
                 <div className="text-xs text-neutral-500 mt-[5px]">
-                  24h: {formatChange(change24h)}
+                  {getChangeLabel()}: {formatChange(change24h)}
+                </div>
+              )}
+              {caveatLabel && (
+                <div className="text-[10px] text-amber-400/90 mt-[5px] leading-snug">
+                  {caveatLabel}
                 </div>
               )}
             </>
           )}
         </div>
-        
+
         <div>
           <div className={`inline-block px-[8px] py-[5px] rounded-md text-xs font-semibold mb-[13px] ${theme.chip}`}>
             {getStatusText()}
@@ -325,7 +340,7 @@ export function AssetCard({
           )}
         </div>
       </div>
-    </CardWrapper>
+    </>,
+    'p-[21px]'
   );
 }
-

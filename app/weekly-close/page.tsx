@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Footer } from '@/components/footer';
 import { Logo } from '@/components/logo';
+import { WeeklyCloseTimer } from '@/components/weekly-close-timer';
 import type { Metadata } from 'next';
 
 const baseUrl = 'https://dailyclose.com';
@@ -126,6 +127,8 @@ export default function WeeklyClosePage() {
           traders commonly track the end of the UTC week, while stocks and macro assets depend on exchange sessions,
           weekends, and holidays.
         </p>
+
+        <WeeklyCloseTimer />
 
         <section className="rounded-lg border border-neutral-800 bg-neutral-950/80 p-6 mb-8">
           <h2 className="text-2xl font-bold text-white mb-3">Crypto Weekly Close</h2>

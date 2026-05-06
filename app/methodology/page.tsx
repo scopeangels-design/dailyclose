@@ -70,6 +70,9 @@ export default function MethodologyPage() {
             <Link href="#provider-data" className="text-blue-400 hover:text-blue-300 underline">
               Provider caveat
             </Link>
+            <Link href="#proxy-instruments" className="text-blue-400 hover:text-blue-300 underline">
+              Proxy instruments
+            </Link>
             <Link href="#session-state" className="text-blue-400 hover:text-blue-300 underline">
               Session states
             </Link>
@@ -143,6 +146,37 @@ export default function MethodologyPage() {
               <p>
                 Phase 1 improves search clarity without changing the data provider. A future phase should verify true
                 candle and session close data before adding historical close tables or stronger claims.
+              </p>
+            </div>
+          </section>
+
+          <section id="proxy-instruments">
+            <h2 className="text-2xl font-bold mb-4 text-white">Disclosed Proxy Instruments</h2>
+            <div className="text-neutral-400 space-y-3 leading-relaxed">
+              <p>
+                A small number of macro and commodity assets are not available on our current data plan tier. To keep
+                the page useful, those assets show a disclosed ETF proxy instead of the underlying index or futures
+                contract. The card on those pages always carries a visible caveat label.
+              </p>
+              <ul className="list-disc pl-6 space-y-2">
+                <li>
+                  <span className="text-white font-semibold">Dollar Index (DXY):</span> shown via the UUP ETF (Invesco DB
+                  US Dollar Index Bullish Fund). UUP tracks DXY direction but trades at a different absolute price
+                  level. The DXY index quote itself is not available on our current data plan.
+                </li>
+                <li>
+                  <span className="text-white font-semibold">Crude Oil (WTI):</span> shown via the USO ETF (United States
+                  Oil Fund). USO holds front-month WTI futures and has known tracking error vs spot WTI. The WTI
+                  futures contract is not available on our current data plan.
+                </li>
+                <li>
+                  <span className="text-white font-semibold">S&amp;P 500:</span> shown via the SPY ETF, which is the
+                  most widely tracked S&amp;P 500 vehicle but is not the index itself.
+                </li>
+              </ul>
+              <p>
+                The 10-Year Treasury yield is now sourced from a dedicated Treasury rates feed and reflects the actual
+                yield, not an ETF proxy.
               </p>
             </div>
           </section>

@@ -10,16 +10,18 @@ const FMP_API_KEY = process.env.FMP_API_KEY;
 // FMP has moved to stable endpoints - use /stable/ instead of /api/v3/
 const BASE_URL = 'https://financialmodelingprep.com/stable';
 
-// DEBUG: Log API key status on module load
-if (process.env.NODE_ENV === 'development') {
-  if (FMP_API_KEY) {
-    console.log(`✅ FMP API Key loaded: ${FMP_API_KEY.substring(0, 4)}...${FMP_API_KEY.substring(FMP_API_KEY.length - 4)} (length: ${FMP_API_KEY.length})`);
-  } else {
-    console.error('❌ FMP_API_KEY is MISSING in process.env!');
-  }
+if (process.env.NODE_ENV === 'development' && !FMP_API_KEY) {
+  console.error('FMP_API_KEY is missing in process.env');
 }
 
 // 1. FULL SYMBOL MAPPING
+// Notes for proxy entries:
+// - 'CL=F' → 'USO': WTI crude futures are gated above the current FMP plan tier,
+//   so the page surfaces USO as a disclosed ETF proxy via ASSET_MAP.caveatLabel.
+// - 'DX-Y.NYB' → 'UUP': DXY index quote is gated above the current plan tier;
+//   UUP is shown as a disclosed ETF proxy.
+// '^TNX' is intentionally not mapped here — it routes through the dedicated
+// /stable/treasury-rates endpoint instead (see fetchTreasuryYieldYear10).
 const SYMBOL_MAP: Record<string, string> = {
   // Crypto
   'BTC-USD': 'BTCUSD',
@@ -34,9 +36,8 @@ const SYMBOL_MAP: Record<string, string> = {
   // Macro & Commodities
   'GC=F': 'GCUSD',
   'SI=F': 'SIUSD',
-  'CL=F': 'USO', // Map to USO (United States Oil Fund ETF) - FMP compatible
-  'DX-Y.NYB': 'UUP', // Use UUP ETF (tracks Dollar Index) - FMP compatible, shows DXY trend
-  '^TNX': 'IEF', // Map to IEF (7-10 Year Treasury Bond ETF) - FMP compatible
+  'CL=F': 'USO',
+  'DX-Y.NYB': 'UUP',
   '^VIX': '^VIX',
   'SPY': 'SPY',
   '^GSPC': '^GSPC',
@@ -93,142 +94,32 @@ async function fetchYahooFinanceData(symbol: string, isCrypto: boolean = false):
 }
 
 async function fetchFMPData(symbol: string, isCrypto: boolean = false): Promise<QuoteData | null> {
-  // DEBUG: Check if key is loaded
   if (!FMP_API_KEY) {
-    console.error('❌ FMP_API_KEY is MISSING in process.env!');
     return null;
   }
 
   const fmpSymbol = getFMPSymbol(symbol);
-  
-  // According to FMP docs: /stable/quote?symbol=XXX&apikey=YYY
-  // For crypto, FMP might use different symbol formats or endpoints
-  // Start with the standard quote endpoint for all symbols
-  let url = `${BASE_URL}/quote?symbol=${fmpSymbol}&apikey=${FMP_API_KEY}`;
-  
-  // Log the exact URL being used (with masked key for security)
-  if (process.env.NODE_ENV === 'development') {
-    console.log(`🔍 Fetching: ${symbol} → ${fmpSymbol}`);
-    console.log(`   URL: ${url.replace(FMP_API_KEY, '***')}`);
-  }
+  const url = `${BASE_URL}/quote?symbol=${fmpSymbol}&apikey=${FMP_API_KEY}`;
 
   try {
-    // Cache for 60 seconds
     const res = await fetch(url, {
       next: { revalidate: 60 },
     });
 
-    // SPECIFIC 403 DEBUGGING
-    if (res.status === 403) {
-      console.error(`⚠️ 403 Forbidden for: ${fmpSymbol}`);
-      console.error(`   Original Symbol: ${symbol}`);
-      console.error(`   FMP Symbol: ${fmpSymbol}`);
-      console.error(`   Is Crypto: ${isCrypto}`);
-      console.error(`   Full URL: ${url.replace(FMP_API_KEY, '***')}`);
-      console.error(`   API Key (first 8 chars): ${FMP_API_KEY.substring(0, 8)}...`);
-      
-      // Try to get error response body - this often contains helpful info
-      try {
-        const errorText = await res.text();
-        console.error(`   Error Response: ${errorText}`);
-        
-        // Check if it's an API key issue
-        if (errorText.toLowerCase().includes('invalid') || errorText.toLowerCase().includes('key')) {
-          console.error(`   ❌ API Key appears to be invalid or expired`);
-          console.error(`   💡 Check your FMP dashboard to verify the API key is active`);
-        }
-      } catch (e) {
-        console.error(`   Could not read error response`);
-      }
-      
-      console.error(`   💡 Troubleshooting:`);
-      console.error(`      1. Verify API key is correct in .env.local`);
-      console.error(`      2. Check FMP dashboard - is your subscription active?`);
-      console.error(`      3. Verify your plan includes access to ${isCrypto ? 'crypto' : 'stock'} data`);
-      console.error(`      4. Test the endpoint manually: ${url.replace(FMP_API_KEY, 'YOUR_KEY')}`);
-      
-      return null;
-    }
-
     if (!res.ok) {
-      const errorText = await res.text();
-      console.error(`❌ FMP Error for ${symbol} (${fmpSymbol}): Status ${res.status}`);
-      console.error(`   Error Response: ${errorText.substring(0, 200)}`);
-      
-      // Handle 402 Payment Required - symbol requires higher tier subscription
-      // Automatically fallback to Yahoo Finance
+      // 402 Payment Required: symbol gated above current plan tier — try Yahoo.
       if (res.status === 402) {
-        console.warn(`⚠️ 402 Payment Required for: ${fmpSymbol}`);
-        console.warn(`   ⚠️ FMP requires premium tier for this symbol.`);
-        console.warn(`   🔄 Falling back to Yahoo Finance...`);
-        
-        // Fallback to Yahoo Finance
-        const yahooData = await fetchYahooFinanceData(symbol, isCrypto);
-        if (yahooData) {
-          console.log(`   ✅ Yahoo Finance fallback successful for ${symbol}`);
-          return yahooData;
-        }
-        
-        console.error(`   ❌ Yahoo Finance fallback also failed`);
-        return null;
+        console.warn(`FMP 402 for ${symbol} (${fmpSymbol}); falling back to Yahoo Finance`);
+        return await fetchYahooFinanceData(symbol, isCrypto);
       }
-      
-      // Handle 403 Forbidden - API key issue or access denied
-      if (res.status === 403) {
-        console.error(`⚠️ 403 Forbidden for: ${fmpSymbol}`);
-        console.error(`   Original Symbol: ${symbol}`);
-        console.error(`   FMP Symbol: ${fmpSymbol}`);
-        console.error(`   Is Crypto: ${isCrypto}`);
-        console.error(`   Full URL: ${url.replace(FMP_API_KEY, '***')}`);
-        console.error(`   API Key (first 8 chars): ${FMP_API_KEY.substring(0, 8)}...`);
-        
-        // Try to get error response body - this often contains helpful info
-        try {
-          const errorText = await res.text();
-          console.error(`   Error Response: ${errorText}`);
-          
-          // Check if it's an API key issue
-          if (errorText.toLowerCase().includes('invalid') || errorText.toLowerCase().includes('key')) {
-            console.error(`   ❌ API Key appears to be invalid or expired`);
-            console.error(`   💡 Check your FMP dashboard to verify the API key is active`);
-          }
-        } catch (e) {
-          console.error(`   Could not read error response`);
-        }
-        
-        console.error(`   💡 Troubleshooting:`);
-        console.error(`      1. Verify API key is correct in .env.local`);
-        console.error(`      2. Check FMP dashboard - is your subscription active?`);
-        console.error(`      3. Verify your plan includes access to ${isCrypto ? 'crypto' : 'stock'} data`);
-        console.error(`      4. Test the endpoint manually: ${url.replace(FMP_API_KEY, 'YOUR_KEY')}`);
-        
-        return null;
-      }
-      
-      // For 404 errors with crypto - log but don't auto-fallback (crypto should work with FMP)
-      if (res.status === 404 && isCrypto) {
-        console.warn(`⚠️ 404 Not Found for crypto: ${fmpSymbol}`);
-        console.warn(`   Symbol may not exist in FMP database or format is incorrect`);
-        return null;
-      }
-      
-      // For 404 errors with non-crypto, try Yahoo Finance fallback
+
+      // 404 for non-crypto: try Yahoo as a last resort.
       if (res.status === 404 && !isCrypto) {
-        console.warn(`⚠️ 404 Not Found for: ${fmpSymbol}`);
-        console.warn(`   Symbol may not exist in FMP database.`);
-        console.warn(`   🔄 Falling back to Yahoo Finance...`);
-        
-        // Fallback to Yahoo Finance
-        const yahooData = await fetchYahooFinanceData(symbol, isCrypto);
-        if (yahooData) {
-          console.log(`   ✅ Yahoo Finance fallback successful for ${symbol}`);
-          return yahooData;
-        }
-        
-        console.error(`   ❌ Yahoo Finance fallback also failed`);
-        return null;
+        console.warn(`FMP 404 for ${symbol} (${fmpSymbol}); falling back to Yahoo Finance`);
+        return await fetchYahooFinanceData(symbol, isCrypto);
       }
-      
+
+      console.error(`FMP error ${res.status} for ${symbol} (${fmpSymbol})`);
       return null;
     }
 
@@ -258,24 +149,73 @@ async function fetchFMPData(symbol: string, isCrypto: boolean = false): Promise<
   }
 }
 
+// FMP /stable/treasury-rates returns an array of records, most recent first,
+// each containing yields per maturity (month1, year2, year5, year10, etc.) as
+// percent values (e.g. 4.39). We use the latest two records to derive the
+// current yield, the previous-day yield, and a session-style change percent.
+async function fetchTreasuryYieldYear10(): Promise<QuoteData | null> {
+  if (!FMP_API_KEY) {
+    return null;
+  }
+
+  const url = `${BASE_URL}/treasury-rates?apikey=${FMP_API_KEY}`;
+
+  try {
+    const res = await fetch(url, { next: { revalidate: 3600 } });
+    if (!res.ok) {
+      console.error(`Treasury-rates error ${res.status}`);
+      return null;
+    }
+
+    const rows = await res.json();
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return null;
+    }
+
+    const latest = rows[0]?.year10 ?? null;
+    const prior = rows[1]?.year10 ?? null;
+
+    if (typeof latest !== 'number') {
+      return null;
+    }
+
+    const change24h =
+      typeof prior === 'number' && prior !== 0
+        ? ((latest - prior) / prior) * 100
+        : null;
+
+    return {
+      price: latest,
+      prevClose: typeof prior === 'number' ? prior : null,
+      change24h,
+    };
+  } catch (error) {
+    console.error('Treasury-rates fetch failed:', error);
+    return null;
+  }
+}
+
 // 4. HYBRID DATA FETCHER - Routes to FMP or Yahoo Finance based on symbol
 export function getYahooFinanceData(symbol: string, isCrypto: boolean = false): Promise<QuoteData | null> {
+  // 10-Year Treasury yield: dedicated FMP rates endpoint, not /quote.
+  if (symbol === '^TNX') {
+    return unstable_cache(
+      fetchTreasuryYieldYear10,
+      ['fmp-treasury-rate-year10'],
+      { revalidate: 3600, tags: ['asset-data', symbol] }
+    )();
+  }
+
   // Use Yahoo Finance for crypto and premium symbols that FMP doesn't support
   if (shouldUseYahooFinance(symbol)) {
-    if (process.env.NODE_ENV === 'development') {
-      console.log(`📊 Using Yahoo Finance for: ${symbol} (FMP doesn't support or requires premium)`);
-    }
     return unstable_cache(
       async () => fetchYahooFinanceData(symbol, isCrypto),
       ['yahoo-finance-data', symbol, isCrypto ? 'crypto' : 'non-crypto'],
       { revalidate: 60, tags: ['asset-data', symbol] }
     )();
   }
-  
+
   // Use FMP for everything else
-  if (process.env.NODE_ENV === 'development') {
-    console.log(`📊 Using FMP for: ${symbol}`);
-  }
   return unstable_cache(
     async () => fetchFMPData(symbol, isCrypto),
     ['fmp-data-v2', symbol, isCrypto ? 'crypto' : 'stock'],

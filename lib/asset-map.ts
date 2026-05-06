@@ -1,6 +1,20 @@
-// Asset mapping - all assets use Yahoo Finance tickers
+// Asset mapping
 // This file is safe to import in client components
-export const ASSET_MAP: Record<string, { symbol: string; name: string; type: 'crypto' | 'stock' | 'forex' | 'commodity'; slug: string; displayFormat?: 'currency' | 'percentage'; percentageDivisor?: number }> = {
+export interface AssetMapEntry {
+  symbol: string;
+  name: string;
+  type: 'crypto' | 'stock' | 'forex' | 'commodity';
+  slug: string;
+  displayFormat?: 'currency' | 'percentage';
+  percentageDivisor?: number;
+  // Proxy disclosure: when the displayed price is from a proxy instrument
+  // (e.g. UUP for DXY, USO for crude oil) rather than the named underlying.
+  isProxyInstrument?: boolean;
+  proxyFor?: string;
+  caveatLabel?: string;
+}
+
+export const ASSET_MAP: Record<string, AssetMapEntry> = {
   // Crypto
   bitcoin: { symbol: 'BTC-USD', name: 'Bitcoin', type: 'crypto', slug: 'bitcoin-daily-close' },
   ethereum: { symbol: 'ETH-USD', name: 'Ethereum', type: 'crypto', slug: 'ethereum-daily-close' },
@@ -20,11 +34,33 @@ export const ASSET_MAP: Record<string, { symbol: string; name: string; type: 'cr
   meta: { symbol: 'META', name: 'Meta', type: 'stock', slug: 'meta-daily-close' },
   // Macro
   spy: { symbol: 'SPY', name: 'S&P 500', type: 'stock', slug: 'spy-daily-close' },
-  dxy: { symbol: 'DX-Y.NYB', name: 'UUP', type: 'forex', slug: 'dxy-daily-close' },
+  dxy: {
+    symbol: 'DX-Y.NYB',
+    name: 'Dollar Index',
+    type: 'forex',
+    slug: 'dxy-daily-close',
+    isProxyInstrument: true,
+    proxyFor: 'DXY',
+    caveatLabel: 'Price shown via UUP ETF — DXY index data not available on current data plan.',
+  },
   gold: { symbol: 'GC=F', name: 'Gold', type: 'commodity', slug: 'gold-daily-close' },
   silver: { symbol: 'SI=F', name: 'Silver', type: 'commodity', slug: 'silver-daily-close' },
-  crude: { symbol: 'CL=F', name: 'Crude Oil', type: 'commodity', slug: 'crude-oil-daily-close' },
-  tnx: { symbol: '^TNX', name: '10-Year Treasury', type: 'stock', slug: '10-year-treasury-daily-close', displayFormat: 'percentage', percentageDivisor: 10 },
+  crude: {
+    symbol: 'CL=F',
+    name: 'Crude Oil',
+    type: 'commodity',
+    slug: 'crude-oil-daily-close',
+    isProxyInstrument: true,
+    proxyFor: 'WTI Crude Oil',
+    caveatLabel: 'Price shown via USO ETF — WTI crude futures data not available on current data plan.',
+  },
+  tnx: {
+    symbol: '^TNX',
+    name: '10-Year Treasury',
+    type: 'stock',
+    slug: '10-year-treasury-daily-close',
+    displayFormat: 'percentage',
+  },
   vix: { symbol: '^VIX', name: 'VIX', type: 'stock', slug: 'vix-daily-close' },
 };
 
