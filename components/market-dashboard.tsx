@@ -31,7 +31,9 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
 
   // Ensure client-side only rendering for date-dependent content
   useEffect(() => {
-    setMounted(true);
+    const timeout = window.setTimeout(() => setMounted(true), 0);
+
+    return () => window.clearTimeout(timeout);
   }, []);
 
   const getTargetDate = (asset: AssetData): Date | undefined => {
@@ -75,7 +77,7 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
     return formatTargetTime(targetDate, timezone, showDate);
   };
 
-  const renderAssetGrid = (assets: AssetData[], hideTimers: boolean = false) => {
+  const renderAssetGrid = (assets: AssetData[]) => {
     if (assets.length === 0) {
       return (
         <div className="text-center py-12 text-neutral-500">
@@ -104,7 +106,8 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
               targetDate={getTargetDate(heroAsset)}
               timerLabel={getTimerLabel(heroAsset)}
               targetTimeString={getTargetTimeString(heroAsset)}
-              hideTimer={hideTimers}
+              hideTimer={false}
+              timerFirst={true}
               error={heroAsset.error}
             />
           </div>
@@ -125,7 +128,8 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
                 targetDate={getTargetDate(asset)}
                 timerLabel={getTimerLabel(asset)}
                 targetTimeString={getTargetTimeString(asset)}
-                hideTimer={hideTimers}
+                hideTimer={false}
+                timerFirst={true}
                 error={asset.error}
               />
             ))}
@@ -154,18 +158,17 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
         </TabsList>
 
         <TabsContent value="crypto">
-          {renderAssetGrid(cryptoAssets, true)}
+          {renderAssetGrid(cryptoAssets)}
         </TabsContent>
 
         <TabsContent value="mag7">
-          {renderAssetGrid(mag7Assets, true)}
+          {renderAssetGrid(mag7Assets)}
         </TabsContent>
 
         <TabsContent value="macro">
-          {renderAssetGrid(macroAssets, false)}
+          {renderAssetGrid(macroAssets)}
         </TabsContent>
       </Tabs>
     </div>
   );
 }
-
