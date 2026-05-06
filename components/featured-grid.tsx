@@ -28,7 +28,9 @@ export function FeaturedGrid({ assets }: FeaturedGridProps) {
 
   // Ensure client-side only rendering for date-dependent content
   useEffect(() => {
-    setMounted(true);
+    const timeout = window.setTimeout(() => setMounted(true), 0);
+
+    return () => window.clearTimeout(timeout);
   }, []);
 
   const getTargetDate = (asset: AssetData): Date | undefined => {
@@ -73,14 +75,14 @@ export function FeaturedGrid({ assets }: FeaturedGridProps) {
   };
 
   return (
-    <div className="mb-[89px]">
-      <div className="mb-[34px] flex justify-center">
+    <div className="mb-[21px] md:mb-[89px] flex flex-col">
+      <div className="order-2 mt-[13px] flex justify-center md:order-1 md:mt-0 md:mb-[34px]">
         <TimeframeToggle value={timeframe} onChange={setTimeframe} />
       </div>
       
       {/* Fibonacci Grid: Golden Ratio Layout for 3 cards */}
       {/* On mobile: stack, on desktop: asymmetric golden ratio (38.2% + 30.9% + 30.9%) */}
-      <div className="flex flex-col lg:flex-row gap-[21px]">
+      <div className="order-1 flex flex-col lg:flex-row gap-[13px] md:gap-[21px] md:order-2">
         {assets.length === 3 ? (
           <>
             {/* First card: 38.2% (golden ratio) */}
@@ -99,6 +101,7 @@ export function FeaturedGrid({ assets }: FeaturedGridProps) {
                 timerLabel={getTimerLabel(assets[0])}
                 targetTimeString={getTargetTimeString(assets[0])}
                 hideTimer={false}
+                timerFirst={true}
                 error={assets[0].error}
               />
             </div>
@@ -119,6 +122,7 @@ export function FeaturedGrid({ assets }: FeaturedGridProps) {
                   timerLabel={getTimerLabel(assets[1])}
                   targetTimeString={getTargetTimeString(assets[1])}
                   hideTimer={false}
+                  timerFirst={true}
                   error={assets[1].error}
                 />
               </div>
@@ -137,6 +141,7 @@ export function FeaturedGrid({ assets }: FeaturedGridProps) {
                   timerLabel={getTimerLabel(assets[2])}
                   targetTimeString={getTargetTimeString(assets[2])}
                   hideTimer={false}
+                  timerFirst={true}
                   error={assets[2].error}
                 />
               </div>
@@ -160,6 +165,7 @@ export function FeaturedGrid({ assets }: FeaturedGridProps) {
                 timerLabel={getTimerLabel(asset)}
                 targetTimeString={getTargetTimeString(asset)}
                 hideTimer={false}
+                timerFirst={true}
                 error={asset.error}
               />
             ))}
@@ -169,4 +175,3 @@ export function FeaturedGrid({ assets }: FeaturedGridProps) {
     </div>
   );
 }
-

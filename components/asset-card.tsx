@@ -174,6 +174,8 @@ export function AssetCard({
         
         {/* Content */}
         <div className="relative z-10">
+          {timerFirst && renderTimer('mb-[21px] md:mb-[34px]')}
+
           <div className="flex items-center justify-between mb-[21px]">
             <h2 className="text-[34px] font-bold text-white">{name}</h2>
             <div className="flex items-center gap-[13px]">
@@ -198,8 +200,6 @@ export function AssetCard({
               )}
             </div>
           </div>
-
-          {timerFirst && renderTimer('mb-[34px]')}
           
           <div className="mb-[34px]">
             {error ? (
@@ -239,7 +239,7 @@ export function AssetCard({
           {!timerFirst && renderTimer()}
         </div>
       </>,
-      'p-[34px]'
+      'p-[21px] md:p-[34px]'
     );
   }
 

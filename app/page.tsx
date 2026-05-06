@@ -78,8 +78,8 @@ export default async function Home() {
   return (
     <div className="min-h-screen bg-[#0a0a0a]">
       {/* Header */}
-      <header className="relative z-10 w-full bg-black border-b border-neutral-800 h-20 md:h-24">
-        <div className="max-w-7xl mx-auto px-6 h-full flex items-center justify-between">
+      <header className="relative z-10 w-full bg-black border-b border-neutral-800 h-16 md:h-24">
+        <div className="max-w-7xl mx-auto px-4 md:px-6 h-full flex items-center justify-between">
           <Logo />
           <Button asChild variant="default">
             <Link href="https://t.me/DailyCloseBot" target="_blank" rel="noopener noreferrer">
@@ -90,19 +90,19 @@ export default async function Home() {
       </header>
 
       {/* Main Content */}
-      <main className="container mx-auto px-[21px] py-[34px] pb-20">
-        <section className="mb-[55px] max-w-5xl">
-          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-blue-400 mb-[13px]">
+      <main className="container mx-auto px-[21px] py-[16px] md:py-[34px] pb-20">
+        <section className="mb-[13px] md:mb-[55px] max-w-5xl">
+          <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.14em] text-blue-400 mb-[8px] md:mb-[13px]">
             Market close reference
           </p>
-          <h1 className="text-[42px] md:text-[55px] font-bold leading-tight text-white mb-[21px]">
+          <h1 className="text-[30px] md:text-[55px] font-bold leading-tight text-white md:mb-[21px]">
             Daily close times for crypto, stocks, and macro markets
           </h1>
-          <p className="text-neutral-400 text-base md:text-lg leading-relaxed max-w-3xl mb-[21px]">
+          <p className="hidden md:block text-neutral-300 text-lg leading-relaxed max-w-3xl mb-[21px]">
             DailyClose tracks current prices, previous closes from our data provider, and countdowns to common daily,
             weekly, and monthly close reference points for major crypto, equity, and macro assets.
           </p>
-          <div className="flex flex-wrap gap-[13px]">
+          <div className="hidden md:flex flex-wrap gap-[13px]">
             <Button asChild variant="outline" className="h-auto py-2 px-4">
               <Link href="/bitcoin-daily-close">Bitcoin daily close</Link>
             </Button>
@@ -123,6 +123,29 @@ export default async function Home() {
 
         {/* Featured Big 4 Grid - Always visible at top */}
         <FeaturedGrid assets={featuredData} />
+
+        <p className="mb-[21px] text-neutral-300 text-base leading-relaxed md:hidden">
+          Track current prices, provider previous closes, and countdowns to common daily, weekly, and monthly close
+          reference points.
+        </p>
+
+        <section className="mb-[55px] flex flex-wrap gap-[13px] md:hidden" aria-label="Popular DailyClose links">
+          <Button asChild variant="outline" className="h-auto py-2 px-4">
+            <Link href="/bitcoin-daily-close">Bitcoin daily close</Link>
+          </Button>
+          <Button asChild variant="outline" className="h-auto py-2 px-4">
+            <Link href="/ethereum-daily-close">Ethereum daily close</Link>
+          </Button>
+          <Button asChild variant="outline" className="h-auto py-2 px-4">
+            <Link href="/solana-daily-close">Solana daily close</Link>
+          </Button>
+          <Button asChild variant="outline" className="h-auto py-2 px-4">
+            <Link href="/weekly-close">Weekly close</Link>
+          </Button>
+          <Button asChild variant="outline" className="h-auto py-2 px-4">
+            <Link href="/methodology">Methodology</Link>
+          </Button>
+        </section>
 
         {/* Market Dashboard Tabs - Below featured grid */}
         <MarketDashboard
