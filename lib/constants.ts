@@ -21,11 +21,11 @@ export const ASSET_DESCRIPTIONS: Record<string, string> = {
 
   // MACRO
   SPY: "The S&P 500 is the global benchmark for risk. If this index is red, it is historically difficult for Bitcoin and other speculative assets to hold their gains.",
-  'DX-Y.NYB': "The Dollar Index (DXY) measures the strength of the USD against a basket of currencies. A rising DXY usually applies downward pressure on crypto and stocks. Note: this page currently shows the UUP ETF as a disclosed proxy; the DXY index itself is not available on our current data plan.",
+  'DX-Y.NYB': "The Dollar Index (DXY) measures the strength of the USD against a basket of currencies. A rising DXY usually applies downward pressure on crypto and stocks.",
   'GC=F': "Gold is the traditional safe-haven asset. Compare the Gold daily close against Bitcoin to track the 'Hard Money' narrative and market fear levels.",
   'SI=F': "Silver is the volatile sibling of Gold. It tracks industrial demand and monetary inflation, often moving faster and harder than Gold.",
-  'CL=F': "Crude Oil (WTI) is the lifeblood of the global economy. Rising oil prices can signal returning inflation, which may impact Fed policy and asset prices. Note: this page currently shows the USO ETF as a disclosed proxy; WTI futures data is not available on our current data plan.",
-  '^TNX': "The 10-Year Treasury Yield is the 'risk-free' rate. When yields spike, liquidity often drains from risk assets like Crypto and Tech stocks. The yield shown here is sourced directly from the U.S. Treasury rates feed.",
+  'CL=F': "Crude Oil (WTI) is the lifeblood of the global economy. Rising oil prices can signal returning inflation, which may impact Fed policy and asset prices.",
+  '^TNX': "The 10-Year Treasury Yield is the 'risk-free' rate. When yields spike, liquidity often drains from risk assets like Crypto and Tech stocks. The yield shown here is the CBOE 10-Year Treasury yield index.",
   '^VIX': "The VIX is the market's 'Fear Gauge.' A spike in the VIX indicates traders are paying a premium for protection against a market crash."
 };
 

@@ -1,111 +1,79 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getTimer, AssetType } from '@/lib/timer';
-import { differenceInSeconds } from 'date-fns';
+import { getCountdown, formatTargetTime, AssetType, Timeframe } from '@/lib/timer';
 
 interface TimerProps {
   assetType: AssetType;
+  timeframe?: Timeframe;
   className?: string;
   showLabel?: boolean;
-  targetDate?: Date;
-  label?: string;
+  // Show the target moment under the countdown, e.g. 'Wed 09:30 ET'
+  showTarget?: boolean;
+  size?: 'default' | 'compact';
 }
 
-export function Timer({ 
-  assetType, 
-  className = '', 
+const PLACEHOLDER_LABELS: Record<Timeframe, string> = {
+  daily: 'Time until Daily Close',
+  weekly: 'Time until Weekly Close',
+  monthly: 'Time until Monthly Close',
+};
+
+function formatRemaining(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const days = Math.floor(total / 86400);
+  const hours = Math.floor((total % 86400) / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+
+  const parts: string[] = [];
+  if (days > 0) parts.push(`${days}d`);
+  if (hours > 0 || days > 0) parts.push(`${hours}h`);
+  if (minutes > 0 || hours > 0 || days > 0) parts.push(`${minutes}m`);
+  parts.push(`${seconds}s`);
+  return parts.join(' ');
+}
+
+export function Timer({
+  assetType,
+  timeframe = 'daily',
+  className = '',
   showLabel = false,
-  targetDate,
-  label,
+  showTarget = false,
+  size = 'default',
 }: TimerProps) {
-  const [mounted, setMounted] = useState(false);
-  const [timer, setTimer] = useState(() => {
-    // Return placeholder values on initial render to prevent hydration mismatch
-    return { days: 0, hours: 0, minutes: 0, seconds: 0 };
-  });
-  const [isMarketClosed, setIsMarketClosed] = useState(false);
+  // Null until mounted so server and client render the same placeholder.
+  const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {
-    // Mark as mounted and set initial timer value
-    setMounted(true);
-    
-    const updateTimer = () => {
-      if (targetDate) {
-        // Use custom target date
-        const now = new Date();
-        const secondsRemaining = Math.max(0, differenceInSeconds(targetDate, now));
-        const days = Math.floor(secondsRemaining / 86400);
-        const hours = Math.floor((secondsRemaining % 86400) / 3600);
-        const minutes = Math.floor((secondsRemaining % 3600) / 60);
-        const seconds = secondsRemaining % 60;
-        setTimer({ days, hours, minutes, seconds });
-        // For custom target dates, assume market is open (this is for weekly/monthly)
-        setIsMarketClosed(false);
-      } else {
-        // Use default asset type logic
-        const timerResult = getTimer(assetType);
-        const days = Math.floor(timerResult.hours / 24);
-        const hours = timerResult.hours % 24;
-        setTimer({
-          days,
-          hours,
-          minutes: timerResult.minutes,
-          seconds: timerResult.seconds,
-        });
-        setIsMarketClosed(timerResult.isMarketClosed);
-      }
+    const tick = () => setNow(Date.now());
+    const initialTick = window.setTimeout(tick, 0);
+    const interval = window.setInterval(tick, 1000);
+
+    return () => {
+      window.clearTimeout(initialTick);
+      window.clearInterval(interval);
     };
-    
-    updateTimer();
+  }, []);
 
-    // Start interval after mount
-    const interval = setInterval(updateTimer, 1000);
-
-    return () => clearInterval(interval);
-  }, [assetType, targetDate]);
-
-  const getLabel = () => {
-    if (label) {
-      return label;
-    }
-    if (assetType === 'crypto') {
-      return 'Time until Daily Close (UTC)';
-    } else {
-      // Show "Open" if market is closed, "Close" if market is open
-      return isMarketClosed ? 'Time until NYSE Open' : 'Time until NYSE Close';
-    }
-  };
-
-  const formatCompactTime = () => {
-    // Show placeholder until mounted
-    if (!mounted) {
-      return '—';
-    }
-
-    const parts: string[] = [];
-    if (timer.days > 0) {
-      parts.push(`${timer.days}d`);
-    }
-    if (timer.hours > 0 || timer.days > 0) {
-      parts.push(`${timer.hours}h`);
-    }
-    if (timer.minutes > 0 || timer.hours > 0 || timer.days > 0) {
-      parts.push(`${timer.minutes}m`);
-    }
-    parts.push(`${timer.seconds}s`);
-    return parts.join(' ');
-  };
+  // Recomputed every tick so the countdown rolls over to the next open/close by itself.
+  const countdown = now === null ? null : getCountdown(assetType, timeframe, new Date(now));
 
   return (
     <div className={className}>
       {showLabel && (
-        <div className="text-sm text-neutral-400 mb-2">{getLabel()}</div>
+        <div className={`${size === 'compact' ? 'text-xs mb-1.5' : 'text-sm mb-2'} text-neutral-400`}>
+          {countdown?.label ?? PLACEHOLDER_LABELS[timeframe]}
+        </div>
       )}
-      <div className="text-4xl font-mono font-bold tabular-nums text-white">
-        {formatCompactTime()}
+      <div className={`${size === 'compact' ? 'text-[34px]' : 'text-4xl'} font-mono font-bold tabular-nums text-white`}>
+        {countdown && now !== null ? formatRemaining(countdown.target.getTime() - now) : '--'}
       </div>
+      {showTarget && countdown && (
+        <div className={`text-xs text-neutral-500 ${size === 'compact' ? 'mt-1' : 'mt-[8px]'}`}>
+          {formatTargetTime(countdown.target, countdown.timeZone, timeframe === 'monthly')}
+        </div>
+      )}
     </div>
   );
 }
-

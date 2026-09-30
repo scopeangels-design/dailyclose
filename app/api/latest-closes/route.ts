@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getYahooFinanceData } from '@/lib/data';
+import { getQuote } from '@/lib/data';
 
 const noindexHeaders = {
   'X-Robots-Tag': 'noindex, nofollow',
@@ -32,7 +32,7 @@ export async function GET() {
   try {
     // Fetch all assets in parallel
     const promises = WATCHLIST.map(async (item) => {
-      const data = await getYahooFinanceData(item.symbol, item.isCrypto);
+      const data = await getQuote(item.symbol, item.isCrypto);
       return {
         ...(data ?? {}),
         symbol: item.symbol,

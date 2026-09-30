@@ -1,23 +1,16 @@
-import { AssetType, MarketStatus } from './timer';
+import type { AssetType } from './timer';
+import type { AssetMapEntry } from './asset-map';
 
-// Quote data interface (compatible with FMP and other providers)
+export type QuoteSource = 'coinbase' | 'yahoo' | 'fmp';
+
 export interface QuoteData {
-  price: number | null;
-  change24h: number | null;
+  price: number;
   prevClose: number | null;
-}
-
-// Asset configuration
-export interface AssetInfo {
-  symbol: string;
-  name: string;
-  type: 'crypto' | 'stock' | 'forex' | 'commodity';
-  slug: string;
-  displayFormat?: 'currency' | 'percentage';
-  percentageDivisor?: number;
-  isProxyInstrument?: boolean;
-  proxyFor?: string;
-  caveatLabel?: string;
+  // Percent change vs prevClose (e.g. 1.25 for +1.25%)
+  change24h: number | null;
+  source: QuoteSource;
+  // Epoch ms when the quote was fetched
+  asOf: number;
 }
 
 // Processed asset data for components
@@ -30,14 +23,14 @@ export interface AssetData {
   assetType: AssetType;
   slug: string;
   isHero?: boolean;
-  marketStatusInfo?: MarketStatus;
+  source?: QuoteSource;
+  stale?: boolean;
   error?: boolean;
 }
 
 // Asset result from API fetch
 export interface AssetResult {
   key: string;
-  asset: AssetInfo;
+  asset: AssetMapEntry;
   data: QuoteData | null;
 }
-

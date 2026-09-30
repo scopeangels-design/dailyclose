@@ -1,29 +1,16 @@
 import { unstable_cache } from 'next/cache';
-import YahooFinance from 'yahoo-finance2';
-import type { QuoteData } from './types';
-import { ASSET_MAP, getAssetFromSlug } from './asset-map';
+import type { QuoteData, QuoteSource } from './types';
+import { ASSET_MAP } from './asset-map';
 
-// Create shared Yahoo Finance instance
-const yahooFinance = new YahooFinance();
-
+const SOURCE_TIMEOUT_MS = 5000;
 const FMP_API_KEY = process.env.FMP_API_KEY;
-// FMP has moved to stable endpoints - use /stable/ instead of /api/v3/
-const BASE_URL = 'https://financialmodelingprep.com/stable';
+const FMP_BASE_URL = 'https://financialmodelingprep.com/stable';
+const USER_AGENT = 'Mozilla/5.0 (compatible; DailyClose/1.0; +https://dailyclose.com)';
 
-if (process.env.NODE_ENV === 'development' && !FMP_API_KEY) {
-  console.error('FMP_API_KEY is missing in process.env');
-}
-
-// 1. FULL SYMBOL MAPPING
-// Notes for proxy entries:
-// - 'CL=F' → 'USO': WTI crude futures are gated above the current FMP plan tier,
-//   so the page surfaces USO as a disclosed ETF proxy via ASSET_MAP.caveatLabel.
-// - 'DX-Y.NYB' → 'UUP': DXY index quote is gated above the current plan tier;
-//   UUP is shown as a disclosed ETF proxy.
-// '^TNX' is intentionally not mapped here — it routes through the dedicated
-// /stable/treasury-rates endpoint instead (see fetchTreasuryYieldYear10).
-const SYMBOL_MAP: Record<string, string> = {
-  // Crypto
+// FMP is a paid backup. Only symbols where FMP returns the same instrument are listed:
+// DXY and WTI crude are gated on the current plan (only UUP/USO ETF proxies, at a
+// different price level), so they have no FMP backup.
+const FMP_BACKUP_SYMBOLS: Record<string, string> = {
   'BTC-USD': 'BTCUSD',
   'ETH-USD': 'ETHUSD',
   'SOL-USD': 'SOLUSD',
@@ -32,204 +19,137 @@ const SYMBOL_MAP: Record<string, string> = {
   'XRP-USD': 'XRPUSD',
   'BNB-USD': 'BNBUSD',
   'LINK-USD': 'LINKUSD',
-
-  // Macro & Commodities
   'GC=F': 'GCUSD',
   'SI=F': 'SIUSD',
-  'CL=F': 'USO',
-  'DX-Y.NYB': 'UUP',
   '^VIX': '^VIX',
-  'SPY': 'SPY',
-  '^GSPC': '^GSPC',
-  '^IXIC': '^IXIC',
-
-  // Stocks
-  'NVDA': 'NVDA',
-  'TSLA': 'TSLA',
-  'AAPL': 'AAPL',
-  'MSFT': 'MSFT',
-  'GOOGL': 'GOOGL',
-  'AMZN': 'AMZN',
-  'META': 'META',
+  SPY: 'SPY',
+  NVDA: 'NVDA',
+  TSLA: 'TSLA',
+  AAPL: 'AAPL',
+  MSFT: 'MSFT',
+  GOOGL: 'GOOGL',
+  AMZN: 'AMZN',
+  META: 'META',
 };
 
-function getFMPSymbol(symbol: string): string {
-  return SYMBOL_MAP[symbol] || symbol;
-}
+type RawQuote = { price: number; prevClose: number | null };
 
-// Symbols that need Yahoo Finance (FMP doesn't support or requires premium)
-// Now using FMP-compatible ETFs for macro assets
-const YAHOO_FINANCE_SYMBOLS = new Set<string>([
-  // All assets now use FMP via ETF mappings or direct FMP symbols
-]);
-
-function shouldUseYahooFinance(symbol: string): boolean {
-  return YAHOO_FINANCE_SYMBOLS.has(symbol);
-}
-
-// Yahoo Finance fetcher (for crypto and premium symbols)
-async function fetchYahooFinanceData(symbol: string, isCrypto: boolean = false): Promise<QuoteData | null> {
-  try {
-    const quote = await yahooFinance.quote(symbol) as any;
-    
-    let prevClose: number | null = null;
-    
-    if (isCrypto) {
-      // For crypto, use regularMarketPreviousClose (Yahoo Finance handles crypto differently)
-      prevClose = quote.regularMarketPreviousClose as number | undefined || null;
-    } else {
-      // For stocks/forex/commodities, use regularMarketPreviousClose
-      prevClose = quote.regularMarketPreviousClose as number | undefined || null;
-    }
-    
-    return {
-      price: quote.regularMarketPrice as number,
-      change24h: (quote.regularMarketChangePercent as number) || 0,
-      prevClose: prevClose,
-    };
-  } catch (error) {
-    console.error(`❌ Yahoo Finance Error fetching ${symbol}:`, error);
-    return null;
+async function fetchJson(url: string, label: string): Promise<unknown> {
+  const res = await fetch(url, {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(SOURCE_TIMEOUT_MS),
+    headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
+  });
+  if (!res.ok) {
+    throw new Error(`${label} HTTP ${res.status}`);
   }
+  return res.json();
 }
 
-async function fetchFMPData(symbol: string, isCrypto: boolean = false): Promise<QuoteData | null> {
+function isPositiveNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0;
+}
+
+// Coinbase Exchange daily candles are UTC days: [time, low, high, open, close, volume], newest first.
+// The newest candle is the in-progress UTC day, so its close is the current price and the
+// previous candle's close is the true 00:00 UTC daily close.
+async function fromCoinbase(symbol: string): Promise<RawQuote> {
+  const candles = (await fetchJson(
+    `https://api.exchange.coinbase.com/products/${symbol}/candles?granularity=86400`,
+    `Coinbase ${symbol}`
+  )) as number[][];
+  const todayStart = Math.floor(Date.now() / 86_400_000) * 86_400;
+  const [current, previous] = candles ?? [];
+
+  if (!current || current[0] !== todayStart || previous?.[0] !== todayStart - 86_400) {
+    throw new Error(`Coinbase ${symbol} has no candle for the current UTC day yet`);
+  }
+  return { price: current[4], prevClose: previous[4] };
+}
+
+async function fromYahoo(symbol: string): Promise<RawQuote> {
+  const data = (await fetchJson(
+    `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=1d&interval=1d`,
+    `Yahoo ${symbol}`
+  )) as { chart?: { result?: { meta?: { regularMarketPrice?: number; chartPreviousClose?: number } }[] } };
+  const meta = data.chart?.result?.[0]?.meta;
+  if (!meta || !isPositiveNumber(meta.regularMarketPrice)) {
+    throw new Error(`Yahoo ${symbol} returned no price`);
+  }
+  return { price: meta.regularMarketPrice, prevClose: meta.chartPreviousClose ?? null };
+}
+
+async function fromFmp(symbol: string): Promise<RawQuote> {
   if (!FMP_API_KEY) {
-    return null;
+    throw new Error('FMP_API_KEY not set');
   }
 
-  const fmpSymbol = getFMPSymbol(symbol);
-  const url = `${BASE_URL}/quote?symbol=${fmpSymbol}&apikey=${FMP_API_KEY}`;
-
-  try {
-    const res = await fetch(url, {
-      next: { revalidate: 60 },
-    });
-
-    if (!res.ok) {
-      // 402 Payment Required: symbol gated above current plan tier — try Yahoo.
-      if (res.status === 402) {
-        console.warn(`FMP 402 for ${symbol} (${fmpSymbol}); falling back to Yahoo Finance`);
-        return await fetchYahooFinanceData(symbol, isCrypto);
-      }
-
-      // 404 for non-crypto: try Yahoo as a last resort.
-      if (res.status === 404 && !isCrypto) {
-        console.warn(`FMP 404 for ${symbol} (${fmpSymbol}); falling back to Yahoo Finance`);
-        return await fetchYahooFinanceData(symbol, isCrypto);
-      }
-
-      console.error(`FMP error ${res.status} for ${symbol} (${fmpSymbol})`);
-      return null;
-    }
-
-    const data = await res.json();
-    
-    // Handle empty array or invalid response
-    if (!Array.isArray(data) || data.length === 0) {
-      console.warn(`⚠️ FMP returned empty data for ${symbol} (${fmpSymbol})`);
-      return null;
-    }
-    
-    const quote = data[0];
-    
-    if (!quote) {
-      return null;
-    }
-
-    // Normalize to QuoteData interface
-    return {
-      price: quote.price ?? null,
-      change24h: quote.changesPercentage ?? null, // FMP returns percent as number (e.g. 1.25 for 1.25%)
-      prevClose: quote.previousClose ?? null,
-    };
-  } catch (error) {
-    console.error(`❌ Error fetching ${symbol}:`, error);
-    return null;
-  }
-}
-
-// FMP /stable/treasury-rates returns an array of records, most recent first,
-// each containing yields per maturity (month1, year2, year5, year10, etc.) as
-// percent values (e.g. 4.39). We use the latest two records to derive the
-// current yield, the previous-day yield, and a session-style change percent.
-async function fetchTreasuryYieldYear10(): Promise<QuoteData | null> {
-  if (!FMP_API_KEY) {
-    return null;
-  }
-
-  const url = `${BASE_URL}/treasury-rates?apikey=${FMP_API_KEY}`;
-
-  try {
-    const res = await fetch(url, { next: { revalidate: 3600 } });
-    if (!res.ok) {
-      console.error(`Treasury-rates error ${res.status}`);
-      return null;
-    }
-
-    const rows = await res.json();
-    if (!Array.isArray(rows) || rows.length === 0) {
-      return null;
-    }
-
-    const latest = rows[0]?.year10 ?? null;
-    const prior = rows[1]?.year10 ?? null;
-
-    if (typeof latest !== 'number') {
-      return null;
-    }
-
-    const change24h =
-      typeof prior === 'number' && prior !== 0
-        ? ((latest - prior) / prior) * 100
-        : null;
-
-    return {
-      price: latest,
-      prevClose: typeof prior === 'number' ? prior : null,
-      change24h,
-    };
-  } catch (error) {
-    console.error('Treasury-rates fetch failed:', error);
-    return null;
-  }
-}
-
-// 4. HYBRID DATA FETCHER - Routes to FMP or Yahoo Finance based on symbol
-export function getYahooFinanceData(symbol: string, isCrypto: boolean = false): Promise<QuoteData | null> {
-  // 10-Year Treasury yield: dedicated FMP rates endpoint, not /quote.
   if (symbol === '^TNX') {
-    return unstable_cache(
-      fetchTreasuryYieldYear10,
-      ['fmp-treasury-rate-year10'],
-      { revalidate: 3600, tags: ['asset-data', symbol] }
-    )();
+    // Daily Treasury rates, most recent first, yields in percent (e.g. 4.39).
+    const rows = (await fetchJson(`${FMP_BASE_URL}/treasury-rates?apikey=${FMP_API_KEY}`, 'FMP treasury-rates')) as {
+      year10?: number;
+    }[];
+    if (!isPositiveNumber(rows?.[0]?.year10)) {
+      throw new Error('FMP treasury-rates returned no 10Y yield');
+    }
+    return { price: rows[0].year10, prevClose: rows[1]?.year10 ?? null };
   }
 
-  // Use Yahoo Finance for crypto and premium symbols that FMP doesn't support
-  if (shouldUseYahooFinance(symbol)) {
-    return unstable_cache(
-      async () => fetchYahooFinanceData(symbol, isCrypto),
-      ['yahoo-finance-data', symbol, isCrypto ? 'crypto' : 'non-crypto'],
+  const fmpSymbol = FMP_BACKUP_SYMBOLS[symbol];
+  if (!fmpSymbol) {
+    throw new Error(`No FMP backup for ${symbol}`);
+  }
+  const rows = (await fetchJson(`${FMP_BASE_URL}/quote?symbol=${fmpSymbol}&apikey=${FMP_API_KEY}`, `FMP ${fmpSymbol}`)) as {
+    price?: number;
+    previousClose?: number;
+  }[];
+  if (!isPositiveNumber(rows?.[0]?.price)) {
+    throw new Error(`FMP ${fmpSymbol} returned no price`);
+  }
+  return { price: rows[0].price, prevClose: rows[0].previousClose ?? null };
+}
+
+async function fetchQuote(symbol: string, isCrypto: boolean): Promise<QuoteData> {
+  const sources: [QuoteSource, (s: string) => Promise<RawQuote>][] = isCrypto
+    ? [['coinbase', fromCoinbase], ['yahoo', fromYahoo], ['fmp', fromFmp]]
+    : [['yahoo', fromYahoo], ['fmp', fromFmp]];
+  const failures: string[] = [];
+
+  for (const [source, load] of sources) {
+    try {
+      const { price, prevClose } = await load(symbol);
+      const change24h = isPositiveNumber(prevClose) ? ((price - prevClose) / prevClose) * 100 : null;
+      if (failures.length > 0) {
+        console.warn(`Quote for ${symbol} served by ${source} after: ${failures.join('; ')}`);
+      }
+      return { price, prevClose: isPositiveNumber(prevClose) ? prevClose : null, change24h, source, asOf: Date.now() };
+    } catch (error) {
+      failures.push(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  // Throwing (rather than returning null) makes unstable_cache keep serving the last good quote.
+  throw new Error(`All quote sources failed for ${symbol}: ${failures.join('; ')}`);
+}
+
+export async function getQuote(symbol: string, isCrypto: boolean = false): Promise<QuoteData | null> {
+  try {
+    return await unstable_cache(
+      () => fetchQuote(symbol, isCrypto),
+      ['quote-v3', symbol],
       { revalidate: 60, tags: ['asset-data', symbol] }
     )();
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    return null;
   }
-
-  // Use FMP for everything else
-  return unstable_cache(
-    async () => fetchFMPData(symbol, isCrypto),
-    ['fmp-data-v2', symbol, isCrypto ? 'crypto' : 'stock'],
-    { revalidate: 60, tags: ['asset-data', symbol] }
-  )();
 }
 
 // Re-export ASSET_MAP and getAssetFromSlug for convenience
 export { ASSET_MAP, getAssetFromSlug } from './asset-map';
 
-export async function getAssetData(assetSlug: string): Promise<QuoteData | null> {
-  const asset = ASSET_MAP[assetSlug.toLowerCase()];
+export async function getAssetData(assetKey: string): Promise<QuoteData | null> {
+  const asset = ASSET_MAP[assetKey.toLowerCase()];
   if (!asset) return null;
-
-  // Use FMP for all assets
-  return await getYahooFinanceData(asset.symbol, asset.type === 'crypto');
+  return getQuote(asset.symbol, asset.type === 'crypto');
 }

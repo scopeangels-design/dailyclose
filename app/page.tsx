@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { getYahooFinanceData, ASSET_MAP } from '@/lib/data';
+import { getQuote, ASSET_MAP } from '@/lib/data';
 import { MarketDashboard } from '@/components/market-dashboard';
 import { Footer } from '@/components/footer';
 import { Logo } from '@/components/logo';
@@ -41,15 +41,15 @@ export default async function Home() {
   const cryptoAssets = ['ethereum', 'solana', 'cardano', 'xrp', 'link', 'bnb', 'doge'];
   // Mag 7 sorted by volatility: NVDA, TSLA, MSFT, AAPL, GOOGL, AMZN, META
   const mag7Assets = ['nvda', 'tsla', 'msft', 'aapl', 'googl', 'amzn', 'meta'];
-  // Macro: SPY, DXY, Gold, Silver, Crude Oil, Treasury, VIX (restored with FMP-compatible ETFs)
+  // Macro: SPY, DXY, Gold, Silver, Crude Oil, Treasury, VIX
   const macroAssets = ['spy', 'dxy', 'gold', 'silver', 'crude', 'tnx', 'vix'];
 
-  // Fetch all asset data in parallel
-  const allAssetKeys = [...featuredAssets, ...cryptoAssets, ...mag7Assets, ...macroAssets];
+  // Fetch all asset data in parallel (deduplicated: featured assets also appear in categories)
+  const allAssetKeys = [...new Set([...featuredAssets, ...cryptoAssets, ...mag7Assets, ...macroAssets])];
   const assetDataPromises = allAssetKeys.map(async (key): Promise<AssetResult | null> => {
     const asset = ASSET_MAP[key];
     if (!asset) return null;
-    const data = await getYahooFinanceData(asset.symbol, asset.type === 'crypto');
+    const data = await getQuote(asset.symbol, asset.type === 'crypto');
     return {
       key,
       asset,
@@ -61,18 +61,18 @@ export default async function Home() {
 
   // Process featured assets (Big 4) - all as hero cards with timers
   const featuredData = featuredAssets
-    .map(key => processAssetData(assetResults, key, { isHero: false, mag7Assets }))
+    .map(key => processAssetData(assetResults, key, { isHero: false }))
     .filter((asset): asset is NonNullable<typeof asset> => asset !== null);
-  
+
   // Organize assets by category
   const cryptoData = cryptoAssets
-    .map((key, index) => processAssetData(assetResults, key, { isHero: index === 0, mag7Assets }))
+    .map((key, index) => processAssetData(assetResults, key, { isHero: index === 0 }))
     .filter((asset): asset is NonNullable<typeof asset> => asset !== null);
   const mag7Data = mag7Assets
-    .map((key, index) => processAssetData(assetResults, key, { isHero: index === 0, mag7Assets }))
+    .map((key, index) => processAssetData(assetResults, key, { isHero: index === 0 }))
     .filter((asset): asset is NonNullable<typeof asset> => asset !== null);
   const macroData = macroAssets
-    .map((key, index) => processAssetData(assetResults, key, { isHero: index === 0, mag7Assets }))
+    .map((key, index) => processAssetData(assetResults, key, { isHero: index === 0 }))
     .filter((asset): asset is NonNullable<typeof asset> => asset !== null);
 
   return (
@@ -99,7 +99,7 @@ export default async function Home() {
             Daily close times for crypto, stocks, and macro markets
           </h1>
           <p className="hidden md:block text-neutral-300 text-lg leading-relaxed max-w-3xl mb-[21px]">
-            DailyClose tracks current prices, previous closes from our data provider, and countdowns to common daily,
+            DailyClose tracks current prices, previous closes, and countdowns to common daily,
             weekly, and monthly close reference points for major crypto, equity, and macro assets.
           </p>
           <div className="hidden md:flex flex-wrap gap-[13px]">
@@ -116,6 +116,9 @@ export default async function Home() {
               <Link href="/weekly-close">Weekly close</Link>
             </Button>
             <Button asChild variant="outline" className="h-auto py-2 px-4">
+              <Link href="/monthly-close">Monthly close</Link>
+            </Button>
+            <Button asChild variant="outline" className="h-auto py-2 px-4">
               <Link href="/methodology">Methodology</Link>
             </Button>
           </div>
@@ -125,7 +128,7 @@ export default async function Home() {
         <FeaturedGrid assets={featuredData} />
 
         <p className="mb-[21px] text-neutral-300 text-base leading-relaxed md:hidden">
-          Track current prices, provider previous closes, and countdowns to common daily, weekly, and monthly close
+          Track current prices, previous closes, and countdowns to common daily, weekly, and monthly close
           reference points.
         </p>
 
@@ -141,6 +144,9 @@ export default async function Home() {
           </Button>
           <Button asChild variant="outline" className="h-auto py-2 px-4">
             <Link href="/weekly-close">Weekly close</Link>
+          </Button>
+          <Button asChild variant="outline" className="h-auto py-2 px-4">
+            <Link href="/monthly-close">Monthly close</Link>
           </Button>
           <Button asChild variant="outline" className="h-auto py-2 px-4">
             <Link href="/methodology">Methodology</Link>

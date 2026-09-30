@@ -6,28 +6,18 @@ import Link from 'next/link';
 interface MarketAnalysisProps {
   assetName: string;
   assetType: AssetType;
-  currentPrice: number | null;
-  prevClose: number | null;
+  currentPriceText: string;
+  prevCloseText: string;
   marketStatus: SessionTheme;
 }
 
 export function MarketAnalysis({
   assetName,
   assetType,
-  currentPrice,
-  prevClose,
+  currentPriceText,
+  prevCloseText,
   marketStatus,
 }: MarketAnalysisProps) {
-  const formatPrice = (value: number | null) => {
-    if (value === null) return 'unavailable';
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(value);
-  };
-
   const getStatusDescription = () => {
     switch (marketStatus) {
       case 'bullish':
@@ -43,15 +33,15 @@ export function MarketAnalysis({
     <div className="mt-8 space-y-6">
       <div className="prose prose-invert max-w-none">
         <p className="text-neutral-400 leading-relaxed">
-          {assetName} is currently trading at {formatPrice(currentPrice)}. The previous daily close shown on this
-          page is {formatPrice(prevClose)}. {getStatusDescription()} The session state is determined by comparing the
-          current price to the provider previous close. A bullish session indicates the price is above the previous
+          {assetName} is currently trading at {currentPriceText}. The previous daily close shown on this
+          page is {prevCloseText}. {getStatusDescription()} The session state is determined by comparing the
+          current price to the previous close. A bullish session indicates the price is above the previous
           close, a bearish session indicates it is below, and a flat session indicates minimal change within 0.1%.
           See our{' '}
           <Link href="/methodology" className="text-blue-400 hover:text-blue-300 underline">
             methodology
           </Link>{' '}
-          for the current data-provider caveat.
+          for data sources and caveats.
         </p>
       </div>
 
@@ -68,8 +58,8 @@ export function MarketAnalysis({
                   at 00:00 UTC, which marks the beginning of a new trading day in UTC time.
                 </p>
                 <p>
-                  The previous close shown on DailyClose currently comes from the configured market data provider. The
-                  current session state compares current price to that provider previous close value.
+                  The previous close shown on DailyClose is the close of the last completed UTC daily candle. The
+                  current session state compares the current price to that close.
                 </p>
                 <p>
                   Market structure in cryptocurrency follows a continuous 24-hour cycle. This differs from traditional
@@ -80,11 +70,11 @@ export function MarketAnalysis({
               <div className="text-neutral-400 space-y-2">
                 <p>
                   Traditional markets like stocks and indices have defined trading hours and exchange closures. The
-                  previous close value represents the market data provider&apos;s prior completed close reference.
+                  previous close value represents the prior completed session close.
                 </p>
                 <p>
-                  Daily close timing can depend on the asset, exchange, session, and data convention. The provider
-                  previous close value is used as the reference point for determining the current session state.
+                  Daily close timing can depend on the asset, exchange, session, and data convention. The previous
+                  close is used as the reference point for determining the current session state.
                 </p>
                 <p>
                   After-hours prices can differ from the regular-session close. Weekend and holiday calendars can also

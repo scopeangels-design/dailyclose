@@ -8,7 +8,7 @@ function isValidEmail(email: string): boolean {
   return emailRegex.test(email);
 }
 
-export async function subscribeToGetResponse(prevState: any, formData: FormData) {
+export async function subscribeToGetResponse(prevState: unknown, formData: FormData) {
   const email = formData.get('email');
 
   // Extract and validate email

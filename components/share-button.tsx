@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { formatAssetValue } from '@/lib/format';
+import { ASSET_MAP } from '@/lib/asset-map';
 
 interface ShareButtonProps {
   name: string;
@@ -23,14 +25,8 @@ export function ShareButton({
 }: ShareButtonProps) {
   const [showToast, setShowToast] = useState(false);
 
-  const formatPrice = (value: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(value);
-  };
+  const assetConfig = Object.values(ASSET_MAP).find((a) => a.slug === slug);
+  const formatPrice = (value: number) => formatAssetValue(value, assetConfig);
 
   const formatPercent = (value: number | null) => {
     if (value === null) return '0.00';

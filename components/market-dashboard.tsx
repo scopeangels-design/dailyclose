@@ -1,23 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { AssetCard } from './asset-card';
-import { TimeframeToggle, Timeframe } from './timeframe-toggle';
-import { getNextWeeklyClose, getNextMonthlyClose, AssetType, MarketStatus, formatTargetTime } from '@/lib/timer';
+import { TimeframeToggle } from './timeframe-toggle';
+import type { Timeframe } from '@/lib/timer';
+import type { AssetData } from '@/lib/types';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-
-interface AssetData {
-  name: string;
-  price: number | null;
-  change24h: number | null;
-  prevClose: number | null;
-  marketStatus: 'bullish' | 'bearish' | 'flat';
-  assetType: AssetType;
-  slug: string;
-  isHero?: boolean;
-  marketStatusInfo?: MarketStatus;
-  error?: boolean;
-}
 
 interface MarketDashboardProps {
   cryptoAssets: AssetData[];
@@ -26,56 +14,7 @@ interface MarketDashboardProps {
 }
 
 export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: MarketDashboardProps) {
-  const [mounted, setMounted] = useState(false);
   const [timeframe, setTimeframe] = useState<Timeframe>('daily');
-
-  // Ensure client-side only rendering for date-dependent content
-  useEffect(() => {
-    const timeout = window.setTimeout(() => setMounted(true), 0);
-
-    return () => window.clearTimeout(timeout);
-  }, []);
-
-  const getTargetDate = (asset: AssetData): Date | undefined => {
-    if (!mounted) return undefined;
-    
-    if (timeframe === 'daily') {
-      if (asset.marketStatusInfo) {
-        return asset.marketStatusInfo.target;
-      }
-      return undefined;
-    } else if (timeframe === 'weekly') {
-      return getNextWeeklyClose(asset.assetType);
-    } else if (timeframe === 'monthly') {
-      return getNextMonthlyClose(asset.assetType);
-    }
-    return undefined;
-  };
-
-  const getTimerLabel = (asset: AssetData): string | undefined => {
-    if (timeframe === 'daily') {
-      if (asset.marketStatusInfo) {
-        return asset.marketStatusInfo.label;
-      }
-      return undefined;
-    } else if (timeframe === 'weekly') {
-      return 'Time until Weekly Close';
-    } else if (timeframe === 'monthly') {
-      return 'Time until Monthly Close';
-    }
-    return undefined;
-  };
-
-  const getTargetTimeString = (asset: AssetData): string | undefined => {
-    if (!mounted) return undefined;
-    
-    const targetDate = getTargetDate(asset);
-    if (!targetDate) return undefined;
-    
-    const timezone = asset.assetType === 'crypto' ? 'UTC' : 'America/New_York';
-    const showDate = timeframe === 'monthly';
-    return formatTargetTime(targetDate, timezone, showDate);
-  };
 
   const renderAssetGrid = (assets: AssetData[]) => {
     if (assets.length === 0) {
@@ -97,17 +36,16 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
             <AssetCard
               name={heroAsset.name}
               price={heroAsset.price}
-              change24h={heroAsset.change24h}
               prevClose={heroAsset.prevClose}
               marketStatus={heroAsset.marketStatus}
               assetType={heroAsset.assetType}
               isHero={true}
               slug={heroAsset.slug}
-              targetDate={getTargetDate(heroAsset)}
-              timerLabel={getTimerLabel(heroAsset)}
-              targetTimeString={getTargetTimeString(heroAsset)}
-              hideTimer={false}
+              timeframe={timeframe}
               timerFirst={true}
+              mobileCompact={true}
+              source={heroAsset.source}
+              stale={heroAsset.stale}
               error={heroAsset.error}
             />
           </div>
@@ -120,16 +58,13 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
                 key={asset.slug}
                 name={asset.name}
                 price={asset.price}
-                change24h={asset.change24h}
                 prevClose={asset.prevClose}
                 marketStatus={asset.marketStatus}
                 assetType={asset.assetType}
                 slug={asset.slug}
-                targetDate={getTargetDate(asset)}
-                timerLabel={getTimerLabel(asset)}
-                targetTimeString={getTargetTimeString(asset)}
-                hideTimer={false}
-                timerFirst={true}
+                timeframe={timeframe}
+                source={asset.source}
+                stale={asset.stale}
                 error={asset.error}
               />
             ))}

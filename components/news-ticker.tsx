@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 type NewsItem = {
   title: string;
   url: string;
-  symbol: string;
+  site: string;
   publishedDate: string;
 };
 
@@ -44,7 +44,7 @@ export function NewsTicker() {
                 className="inline-flex items-center gap-3 px-6 text-sm text-neutral-300 hover:text-white transition-colors"
               >
                 <span className="text-xs text-neutral-500 font-mono">
-                  {item.symbol}
+                  {item.site}
                 </span>
                 <span className="truncate max-w-md">{item.title}</span>
               </a>
@@ -59,7 +59,7 @@ export function NewsTicker() {
                 className="inline-flex items-center gap-3 px-6 text-sm text-neutral-300 hover:text-white transition-colors"
               >
                 <span className="text-xs text-neutral-500 font-mono">
-                  {item.symbol}
+                  {item.site}
                 </span>
                 <span className="truncate max-w-md">{item.title}</span>
               </a>
