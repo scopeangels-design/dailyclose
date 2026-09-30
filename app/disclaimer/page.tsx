@@ -53,7 +53,7 @@ export default function DisclaimerPage() {
             <h2 className="text-2xl font-bold text-white mb-3">Informational Reference Only</h2>
             <p className="text-neutral-400 leading-relaxed">
               Nothing on DailyClose is a recommendation to buy, sell, hold, trade, or avoid any asset. DailyClose is a
-              reference tool for close-time context, current prices, provider previous close values, and market-session
+              reference tool for close-time context, current prices, previous close values, and market-session
               explanations.
             </p>
           </section>
@@ -87,6 +87,15 @@ export default function DisclaimerPage() {
             <p className="text-neutral-400 leading-relaxed">
               DailyClose is not affiliated with Bitcoin, Ethereum, Solana, Nasdaq, NYSE, CME, the U.S. Treasury, or
               any listed asset, company, protocol, exchange, or data venue unless explicitly stated.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-white mb-3">Affiliate Links</h2>
+            <p className="text-neutral-400 leading-relaxed">
+              Some pages include affiliate links, such as links to TradingView. If you sign up or subscribe through
+              one of these links, DailyClose may earn a commission at no extra cost to you. Affiliate links are
+              labeled where they appear and do not affect the market data shown on DailyClose.
             </p>
           </section>
 

@@ -5,6 +5,7 @@ import { Footer } from '@/components/footer';
 import { MarketAnalysis } from '@/components/market-analysis';
 import { CloseTimeZones } from '@/components/close-time-zones';
 import { CloseHistoryTable } from '@/components/close-history-table';
+import { AlertAffiliateCard } from '@/components/alert-affiliate-card';
 import { getAssetData, ASSET_MAP, getAssetFromSlug } from '@/lib/data';
 import { getCloseHistory } from '@/lib/close-history';
 import { formatZoneTime, getNextCryptoClose } from '@/lib/timer';
@@ -386,11 +387,14 @@ export default async function SlugPage({ params }: SlugPageProps) {
           </Link>
 
           {closeTimes && (
-            <CloseTimeZones
-              kind="daily"
-              initialTargetIso={closeTimes.target.toISOString()}
-              title={`Next ${assetInfo.name} daily close in your time zone`}
-            />
+            <>
+              <CloseTimeZones
+                kind="daily"
+                initialTargetIso={closeTimes.target.toISOString()}
+                title={`Next ${assetInfo.name} daily close in your time zone`}
+              />
+              <AlertAffiliateCard placement={assetInfo.slug} heading={`Get an alert when ${symbol} hits your level`} />
+            </>
           )}
 
           <MarketAnalysis

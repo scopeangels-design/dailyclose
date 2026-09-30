@@ -5,6 +5,7 @@ import { Logo } from '@/components/logo';
 import { CryptoCloseCountdown } from '@/components/crypto-close-countdown';
 import { CloseTimeZones } from '@/components/close-time-zones';
 import { CloseHistoryTable } from '@/components/close-history-table';
+import { AlertAffiliateCard } from '@/components/alert-affiliate-card';
 import { getCloseHistory, getYearlyCloses, type CloseRow } from '@/lib/close-history';
 import { formatZoneTime, getNextCryptoClose } from '@/lib/timer';
 import type { Metadata } from 'next';
@@ -182,6 +183,8 @@ export default async function MonthlyClosePage() {
           initialTargetIso={target.toISOString()}
           title="Next monthly close in your time zone"
         />
+
+        <AlertAffiliateCard placement="monthly-close" heading="Get an alert when the monthly candle closes" />
 
         <div className="grid gap-0 md:grid-cols-2 md:gap-6">
           <CryptoCloseCountdown kind="quarterly" title="Next Quarterly Close" />

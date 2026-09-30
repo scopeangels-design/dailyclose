@@ -5,6 +5,7 @@ import { Logo } from '@/components/logo';
 import { WeeklyCloseTimer } from '@/components/weekly-close-timer';
 import { CloseTimeZones } from '@/components/close-time-zones';
 import { CloseHistoryTable } from '@/components/close-history-table';
+import { AlertAffiliateCard } from '@/components/alert-affiliate-card';
 import { getCloseHistory } from '@/lib/close-history';
 import { formatZoneTime, formatZoneWeekday, getNextCryptoClose } from '@/lib/timer';
 import type { Metadata } from 'next';
@@ -179,6 +180,8 @@ export default async function WeeklyClosePage() {
           initialTargetIso={target.toISOString()}
           title="Next weekly close in your time zone"
         />
+
+        <AlertAffiliateCard placement="weekly-close" heading="Get an alert when the weekly candle closes" />
 
         {history && (
           <div className="mb-8">
