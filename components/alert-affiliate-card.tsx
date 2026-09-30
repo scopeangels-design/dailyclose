@@ -1,21 +1,18 @@
 import { BellRing } from 'lucide-react';
+import { getTradingViewChartUrl } from '@/lib/affiliate';
 import { TrackedAffiliateLink } from './tracked-affiliate-link';
 
-// Set TRADINGVIEW_AFFILIATE_URL in Vercel (then redeploy) to switch the card on.
-const AFFILIATE_URL = process.env.TRADINGVIEW_AFFILIATE_URL?.startsWith('https://')
-  ? process.env.TRADINGVIEW_AFFILIATE_URL
-  : null;
-
 interface AlertAffiliateCardProps {
-  // Where the card is shown, e.g. 'weekly-close'; reported with each click
+  // Where the card is shown, e.g. 'weekly-close'; reported to GA and TradingView (aff_sub)
   placement: string;
   heading: string;
+  // DailyClose crypto symbol for the chart, e.g. 'BTC-USD'
+  symbol: string;
+  interval: 'D' | 'W' | 'M';
 }
 
-/** TradingView alert suggestion. Renders nothing until an affiliate URL is configured. */
-export function AlertAffiliateCard({ placement, heading }: AlertAffiliateCardProps) {
-  if (!AFFILIATE_URL) return null;
-
+/** TradingView alert suggestion linking to the matching chart through the DailyClose referral link. */
+export function AlertAffiliateCard({ placement, heading, symbol, interval }: AlertAffiliateCardProps) {
   return (
     <aside className="mb-8 rounded-lg border border-neutral-800 bg-neutral-950/80 p-5" aria-label="Sponsored">
       <div className="flex items-start gap-4">
@@ -24,15 +21,15 @@ export function AlertAffiliateCard({ placement, heading }: AlertAffiliateCardPro
           <h2 className="text-lg font-semibold text-white">{heading}</h2>
           <p className="mt-1 text-sm leading-relaxed text-neutral-400">
             TradingView can alert you when price crosses a level or a candle closes, on your phone or desktop. A free
-            plan is available.
+            plan is available, and signing up through this link gets you a $15 coupon toward a paid plan.
           </p>
           <TrackedAffiliateLink
-            href={AFFILIATE_URL}
+            href={getTradingViewChartUrl(symbol, interval, placement)}
             program="tradingview"
             placement={placement}
             className="mt-3 inline-flex items-center rounded-md bg-white px-4 py-2 text-sm font-semibold text-black hover:bg-neutral-200"
           >
-            Set an alert on TradingView →
+            Open the chart on TradingView →
           </TrackedAffiliateLink>
           <p className="mt-2 text-xs text-neutral-500">
             Affiliate link: DailyClose may earn a commission if you subscribe, at no extra cost to you.

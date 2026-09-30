@@ -181,7 +181,12 @@ export default async function WeeklyClosePage() {
           title="Next weekly close in your time zone"
         />
 
-        <AlertAffiliateCard placement="weekly-close" heading="Get an alert when the weekly candle closes" />
+        <AlertAffiliateCard
+          placement="weekly-close"
+          heading="Get an alert when the weekly candle closes"
+          symbol="BTC-USD"
+          interval="W"
+        />
 
         {history && (
           <div className="mb-8">

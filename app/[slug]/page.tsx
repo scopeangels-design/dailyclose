@@ -393,7 +393,12 @@ export default async function SlugPage({ params }: SlugPageProps) {
                 initialTargetIso={closeTimes.target.toISOString()}
                 title={`Next ${assetInfo.name} daily close in your time zone`}
               />
-              <AlertAffiliateCard placement={assetInfo.slug} heading={`Get an alert when ${symbol} hits your level`} />
+              <AlertAffiliateCard
+                placement={assetInfo.slug}
+                heading={`Get an alert when ${symbol} hits your level`}
+                symbol={assetInfo.symbol}
+                interval="D"
+              />
             </>
           )}
 

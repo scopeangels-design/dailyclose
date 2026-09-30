@@ -184,7 +184,12 @@ export default async function MonthlyClosePage() {
           title="Next monthly close in your time zone"
         />
 
-        <AlertAffiliateCard placement="monthly-close" heading="Get an alert when the monthly candle closes" />
+        <AlertAffiliateCard
+          placement="monthly-close"
+          heading="Get an alert when the monthly candle closes"
+          symbol="BTC-USD"
+          interval="M"
+        />
 
         <div className="grid gap-0 md:grid-cols-2 md:gap-6">
           <CryptoCloseCountdown kind="quarterly" title="Next Quarterly Close" />
