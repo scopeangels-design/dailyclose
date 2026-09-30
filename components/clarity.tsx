@@ -1,7 +1,7 @@
 import Script from 'next/script';
 
 // Microsoft Clarity (heatmaps and session recordings). The project ID is public; set it to switch Clarity on.
-const CLARITY_PROJECT_ID = '';
+const CLARITY_PROJECT_ID = 'f5op3qs837';
 
 export function Clarity() {
   if (!CLARITY_PROJECT_ID) return null;
