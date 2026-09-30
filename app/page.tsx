@@ -208,11 +208,6 @@ export default async function Home() {
           </div>
         </section>
 
-        {/* Email Capture - Temporarily hidden until GetResponse credentials are configured */}
-        {/* <div className="mb-[89px]">
-          <EmailCapture />
-        </div> */}
-
         {/* Market Pulse News Feed */}
         <div className="mb-[89px]">
           <SocialFeed />
