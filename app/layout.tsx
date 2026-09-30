@@ -60,14 +60,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className="bg-[#0a0a0a]">
       <head>
         <link rel="alternate" type="application/rss+xml" href={`${baseUrl}/api/rss`} title="Daily Close RSS" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: sanitizeJsonLd(organizationJsonLd) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: sanitizeJsonLd(websiteJsonLd) }} />
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-[#0a0a0a]`}
       >
         {children}
         <GoogleAnalytics gaId="G-8SD53LV39V" />
