@@ -71,6 +71,8 @@ export function ShareButton({
     <div className="relative">
       <Button
         onClick={handleShare}
+        data-track="share"
+        data-track-item={slug}
         variant="ghost"
         size="sm"
         className="text-neutral-400 hover:text-white"

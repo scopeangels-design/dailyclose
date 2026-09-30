@@ -6,6 +6,7 @@ import { Logo } from '@/components/logo';
 import { FeaturedGrid } from '@/components/featured-grid';
 import { NewsTicker } from '@/components/news-ticker';
 import { SocialFeed } from '@/components/social-feed';
+import { AlertAffiliateCard } from '@/components/alert-affiliate-card';
 import { processAssetData } from '@/lib/asset-processor';
 import type { AssetResult } from '@/lib/types';
 import Link from 'next/link';
@@ -78,11 +79,11 @@ export default async function Home() {
   return (
     <div className="min-h-screen bg-[#0a0a0a]">
       {/* Header */}
-      <header className="relative z-10 w-full bg-black border-b border-neutral-800 h-16 md:h-24">
+      <header data-track-section="header" className="relative z-10 w-full bg-black border-b border-neutral-800 h-16 md:h-24">
         <div className="max-w-7xl mx-auto px-4 md:px-6 h-full flex items-center justify-between">
           <Logo />
           <Button asChild variant="default">
-            <Link href="https://t.me/DailyCloseBot" target="_blank" rel="noopener noreferrer">
+            <Link href="https://t.me/DailyCloseBot" data-track="telegram_click" target="_blank" rel="noopener noreferrer">
               Get Telegram Alerts
             </Link>
           </Button>
@@ -102,7 +103,7 @@ export default async function Home() {
             DailyClose tracks current prices, previous closes, and countdowns to common daily,
             weekly, and monthly close reference points for major crypto, equity, and macro assets.
           </p>
-          <div className="hidden md:flex flex-wrap gap-[13px]">
+          <div className="hidden md:flex flex-wrap gap-[13px]" data-track-section="intro-links">
             <Button asChild variant="outline" className="h-auto py-2 px-4">
               <Link href="/bitcoin-daily-close">Bitcoin daily close</Link>
             </Button>
@@ -127,12 +128,23 @@ export default async function Home() {
         {/* Featured Big 4 Grid - Always visible at top */}
         <FeaturedGrid assets={featuredData} />
 
+        <AlertAffiliateCard
+          placement="home"
+          heading="Get an alert at the Bitcoin daily close"
+          symbol="BTC-USD"
+          interval="D"
+        />
+
         <p className="mb-[21px] text-neutral-300 text-base leading-relaxed md:hidden">
           Track current prices, previous closes, and countdowns to common daily, weekly, and monthly close
           reference points.
         </p>
 
-        <section className="mb-[55px] flex flex-wrap gap-[13px] md:hidden" aria-label="Popular DailyClose links">
+        <section
+          className="mb-[55px] flex flex-wrap gap-[13px] md:hidden"
+          aria-label="Popular DailyClose links"
+          data-track-section="intro-links"
+        >
           <Button asChild variant="outline" className="h-auto py-2 px-4">
             <Link href="/bitcoin-daily-close">Bitcoin daily close</Link>
           </Button>
@@ -161,7 +173,7 @@ export default async function Home() {
         />
 
         {/* All Daily Closes Navigation */}
-        <section className="mb-[55px]" id="all-daily-closes">
+        <section className="mb-[55px]" id="all-daily-closes" data-track-section="all-daily-closes">
           <h2 className="text-[34px] font-bold mb-[34px]">All Daily Closes</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-[21px] mb-[34px]">
             <div id="crypto-daily-closes" className="border border-neutral-800 bg-neutral-950/80 rounded-lg p-[21px]">

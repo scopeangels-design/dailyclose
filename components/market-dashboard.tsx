@@ -80,16 +80,16 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
 
 
   return (
-    <div>
+    <div data-track-section="dashboard">
       <div className="mb-[34px] flex justify-center">
         <TimeframeToggle value={timeframe} onChange={setTimeframe} />
       </div>
 
       <Tabs defaultValue="crypto" className="w-full">
         <TabsList className="mb-[34px]">
-          <TabsTrigger value="crypto">Crypto</TabsTrigger>
-          <TabsTrigger value="mag7">Mag 7</TabsTrigger>
-          <TabsTrigger value="macro">Macro</TabsTrigger>
+          <TabsTrigger value="crypto" data-track="select_tab" data-track-item="crypto">Crypto</TabsTrigger>
+          <TabsTrigger value="mag7" data-track="select_tab" data-track-item="mag7">Mag 7</TabsTrigger>
+          <TabsTrigger value="macro" data-track="select_tab" data-track-item="macro">Macro</TabsTrigger>
         </TabsList>
 
         <TabsContent value="crypto">

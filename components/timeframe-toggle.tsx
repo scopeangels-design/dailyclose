@@ -20,6 +20,8 @@ export function TimeframeToggle({ value, onChange }: TimeframeToggleProps) {
         <button
           key={option.value}
           onClick={() => onChange(option.value)}
+          data-track="select_timeframe"
+          data-track-item={option.value}
           className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
             value === option.value
               ? 'bg-neutral-800 text-white'

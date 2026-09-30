@@ -9,13 +9,13 @@ const contactEmail = 'admin@dailyclose.com';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy | DailyClose',
-  description: 'How DailyClose handles analytics, voluntary email signup information, server logs, and third-party data providers.',
+  description: 'How DailyClose handles analytics, affiliate links, server logs, and third-party data providers.',
   alternates: {
     canonical: `${baseUrl}/privacy`,
   },
   openGraph: {
     title: 'Privacy Policy | DailyClose',
-    description: 'How DailyClose handles analytics, voluntary email signup information, server logs, and third-party data providers.',
+    description: 'How DailyClose handles analytics, affiliate links, server logs, and third-party data providers.',
     url: `${baseUrl}/privacy`,
     siteName: 'Daily Close',
     type: 'website',
@@ -30,11 +30,11 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <div className="min-h-screen bg-[#0a0a0a]">
-      <header className="relative z-10 w-full bg-black border-b border-neutral-800 h-20 md:h-24">
+      <header data-track-section="header" className="relative z-10 w-full bg-black border-b border-neutral-800 h-20 md:h-24">
         <div className="max-w-7xl mx-auto px-6 h-full flex items-center justify-between">
           <Logo />
           <Button asChild variant="default">
-            <Link href="https://t.me/DailyCloseBot" target="_blank" rel="noopener noreferrer">
+            <Link href="https://t.me/DailyCloseBot" data-track="telegram_click" target="_blank" rel="noopener noreferrer">
               Get Telegram Alerts
             </Link>
           </Button>
@@ -53,17 +53,23 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-2xl font-bold text-white mb-3">Analytics</h2>
             <p className="text-neutral-400 leading-relaxed">
-              DailyClose may use analytics tools to understand site traffic, popular pages, device types, countries,
-              and general usage patterns. This helps improve the site and prioritize useful market reference pages.
+              DailyClose uses Google Analytics to understand site traffic, popular pages, device types, countries,
+              and general usage patterns, including which links, buttons and page sections visitors click. This
+              helps improve the site and prioritize useful market reference pages.
+            </p>
+            <p className="text-neutral-400 leading-relaxed mt-3">
+              DailyClose may also use Microsoft Clarity, which records how visitors scroll and click (heatmaps and
+              session replays) to find layout and usability problems. Clarity masks sensitive text by default.
+              These tools use cookies or similar technologies; you can block them in your browser settings.
             </p>
           </section>
 
           <section>
-            <h2 className="text-2xl font-bold text-white mb-3">Email Signup</h2>
+            <h2 className="text-2xl font-bold text-white mb-3">Affiliate Links</h2>
             <p className="text-neutral-400 leading-relaxed">
-              If an email signup is available and you voluntarily submit your email address, DailyClose may use that
-              email to send updates related to the site. Do not submit an email address if you do not want to be
-              contacted.
+              Some pages link to TradingView through an affiliate link. If you click one, TradingView receives the
+              DailyClose affiliate ID and the page the click came from, so it can attribute sign-ups. TradingView
+              handles your information under its own privacy policy.
             </p>
           </section>
 

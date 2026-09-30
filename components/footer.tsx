@@ -37,7 +37,7 @@ const footerGroups = [
 
 export function Footer() {
   return (
-    <footer className="mt-12 border-t border-neutral-800 py-8">
+    <footer className="mt-12 border-t border-neutral-800 py-8" data-track-section="footer">
       <div className="mx-auto grid max-w-5xl gap-8 px-4 sm:grid-cols-2 lg:grid-cols-4">
         {footerGroups.map((group) => (
           <nav key={group.title} aria-label={group.title}>
@@ -66,7 +66,7 @@ export function Footer() {
           DailyClose. All rights reserved.
         </p>
         <Link
-          href="https://t.me/DailyCloseBot"
+          href="https://t.me/DailyCloseBot" data-track="telegram_click"
           target="_blank"
           rel="noopener noreferrer"
           className="hover:text-white transition-colors"

@@ -92,7 +92,11 @@ export function SocialFeed() {
   }, []);
 
   return (
-    <section className="bg-neutral-900 border border-neutral-800 rounded-xl p-6" aria-labelledby="market-pulse-heading">
+    <section
+      className="bg-neutral-900 border border-neutral-800 rounded-xl p-6"
+      aria-labelledby="market-pulse-heading"
+      data-track-section="news"
+    >
       <div className="mb-4">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-400 mb-2">
           News feed
@@ -129,6 +133,8 @@ export function SocialFeed() {
               href={item.url}
               target="_blank"
               rel="noopener noreferrer"
+              data-track="news_click"
+              data-track-item={item.label}
               className="group block rounded-lg border border-transparent bg-white/5 p-3 transition hover:border-white/10 hover:bg-white/10"
             >
               <div className="mb-1 flex items-center justify-between gap-3">

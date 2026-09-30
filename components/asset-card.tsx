@@ -122,6 +122,8 @@ export function AssetCard({
           href={`/${slug}`}
           className="block"
           aria-label={`View ${name} daily close details`}
+          data-track="asset_card_click"
+          data-track-item={slug}
         >
           <div
             className={cardClasses}

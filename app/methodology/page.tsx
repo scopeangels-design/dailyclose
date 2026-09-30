@@ -27,11 +27,11 @@ export const metadata: Metadata = {
 export default function MethodologyPage() {
   return (
     <div className="min-h-screen bg-[#0a0a0a]">
-      <header className="relative z-10 w-full bg-black border-b border-neutral-800 h-20 md:h-24">
+      <header data-track-section="header" className="relative z-10 w-full bg-black border-b border-neutral-800 h-20 md:h-24">
         <div className="max-w-7xl mx-auto px-6 h-full flex items-center justify-between">
           <Logo />
           <Button asChild variant="default">
-            <Link href="https://t.me/DailyCloseBot" target="_blank" rel="noopener noreferrer">
+            <Link href="https://t.me/DailyCloseBot" data-track="telegram_click" target="_blank" rel="noopener noreferrer">
               Get Telegram Alerts
             </Link>
           </Button>

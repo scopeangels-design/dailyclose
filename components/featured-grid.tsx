@@ -33,7 +33,7 @@ export function FeaturedGrid({ assets }: FeaturedGridProps) {
   );
 
   return (
-    <div className="mb-[21px] md:mb-[89px] flex flex-col">
+    <div className="mb-[21px] md:mb-[89px] flex flex-col" data-track-section="featured">
       <div className="order-2 mt-[13px] flex justify-center md:order-1 md:mt-0 md:mb-[34px]">
         <TimeframeToggle value={timeframe} onChange={setTimeframe} />
       </div>

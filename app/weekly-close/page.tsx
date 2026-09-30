@@ -129,11 +129,11 @@ export default async function WeeklyClosePage() {
         dangerouslySetInnerHTML={{ __html: sanitizeJsonLd(faqJsonLd) }}
       />
 
-      <header className="relative z-10 w-full bg-black border-b border-neutral-800 h-20 md:h-24">
+      <header data-track-section="header" className="relative z-10 w-full bg-black border-b border-neutral-800 h-20 md:h-24">
         <div className="max-w-7xl mx-auto px-6 h-full flex items-center justify-between">
           <Logo />
           <Button asChild variant="default">
-            <Link href="https://t.me/DailyCloseBot" target="_blank" rel="noopener noreferrer">
+            <Link href="https://t.me/DailyCloseBot" data-track="telegram_click" target="_blank" rel="noopener noreferrer">
               Get Telegram Alerts
             </Link>
           </Button>
@@ -141,7 +141,7 @@ export default async function WeeklyClosePage() {
       </header>
 
       <main className="container mx-auto px-4 py-8 max-w-4xl">
-        <nav className="text-sm text-neutral-500 mb-6" aria-label="Breadcrumb">
+        <nav className="text-sm text-neutral-500 mb-6" aria-label="Breadcrumb" data-track-section="breadcrumb">
           <ol className="flex flex-wrap items-center gap-2">
             <li>
               <Link href="/" className="hover:text-white transition-colors">
@@ -228,7 +228,7 @@ export default async function WeeklyClosePage() {
           </div>
         </section>
 
-        <section className="mb-8">
+        <section className="mb-8" data-track-section="related">
           <h2 className="text-2xl font-bold text-white mb-4">Popular Close Pages</h2>
           <div className="flex flex-wrap gap-3">
             <Button asChild variant="outline" className="h-auto py-2 px-4">
