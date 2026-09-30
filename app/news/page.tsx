@@ -82,13 +82,10 @@ export default async function NewsPage() {
                 id={item.id}
                 className="scroll-mt-6 rounded-lg border border-neutral-800 bg-neutral-950/80 p-5 target:border-blue-500/60 target:bg-blue-500/10"
               >
-                <div className="mb-2 flex items-center justify-between gap-3 text-xs">
-                  <span className="rounded bg-black/40 px-2 py-0.5 font-bold text-blue-400">
-                    {index + 1}. {item.site}
-                  </span>
-                  <span className="text-neutral-500">{formatPublished(item.publishedDate)}</span>
-                </div>
-                <h2 className="text-lg md:text-xl font-semibold leading-snug text-white">{item.title}</h2>
+                <h2 className="text-lg md:text-xl font-semibold leading-snug text-white">
+                  <span className="text-neutral-500">{index + 1}.</span> {item.title}
+                </h2>
+                <p className="mt-1 text-xs text-neutral-500">{formatPublished(item.publishedDate)}</p>
                 {item.summary && <p className="mt-2 text-sm leading-relaxed text-neutral-400">{item.summary}</p>}
                 <a
                   href={item.url}
