@@ -5,12 +5,10 @@ export interface AssetMapEntry {
   name: string;
   type: 'crypto' | 'stock' | 'forex' | 'commodity';
   slug: string;
-  displayFormat?: 'currency' | 'percentage';
+  // 'number' for index levels without a currency (DXY, VIX); 'percentage' for yields.
+  displayFormat?: 'currency' | 'number' | 'percentage';
   percentageDivisor?: number;
-  // Proxy disclosure: when the displayed price is from a proxy instrument
-  // (e.g. UUP for DXY, USO for crude oil) rather than the named underlying.
-  isProxyInstrument?: boolean;
-  proxyFor?: string;
+  // Shown on the card when the displayed price needs a disclosure.
   caveatLabel?: string;
 }
 
@@ -34,26 +32,10 @@ export const ASSET_MAP: Record<string, AssetMapEntry> = {
   meta: { symbol: 'META', name: 'Meta', type: 'stock', slug: 'meta-daily-close' },
   // Macro
   spy: { symbol: 'SPY', name: 'S&P 500', type: 'stock', slug: 'spy-daily-close' },
-  dxy: {
-    symbol: 'DX-Y.NYB',
-    name: 'Dollar Index',
-    type: 'forex',
-    slug: 'dxy-daily-close',
-    isProxyInstrument: true,
-    proxyFor: 'DXY',
-    caveatLabel: 'Price shown via UUP ETF — DXY index data not available on current data plan.',
-  },
+  dxy: { symbol: 'DX-Y.NYB', name: 'Dollar Index', type: 'forex', slug: 'dxy-daily-close', displayFormat: 'number' },
   gold: { symbol: 'GC=F', name: 'Gold', type: 'commodity', slug: 'gold-daily-close' },
   silver: { symbol: 'SI=F', name: 'Silver', type: 'commodity', slug: 'silver-daily-close' },
-  crude: {
-    symbol: 'CL=F',
-    name: 'Crude Oil',
-    type: 'commodity',
-    slug: 'crude-oil-daily-close',
-    isProxyInstrument: true,
-    proxyFor: 'WTI Crude Oil',
-    caveatLabel: 'Price shown via USO ETF — WTI crude futures data not available on current data plan.',
-  },
+  crude: { symbol: 'CL=F', name: 'Crude Oil', type: 'commodity', slug: 'crude-oil-daily-close' },
   tnx: {
     symbol: '^TNX',
     name: '10-Year Treasury',
@@ -61,7 +43,7 @@ export const ASSET_MAP: Record<string, AssetMapEntry> = {
     slug: '10-year-treasury-daily-close',
     displayFormat: 'percentage',
   },
-  vix: { symbol: '^VIX', name: 'VIX', type: 'stock', slug: 'vix-daily-close' },
+  vix: { symbol: '^VIX', name: 'VIX', type: 'stock', slug: 'vix-daily-close', displayFormat: 'number' },
 };
 
 // Helper function to extract asset key from slug
@@ -72,7 +54,7 @@ export function getAssetFromSlug(slug: string): string | null {
   }
   
   // Find asset by matching slug
-  const assetEntry = Object.entries(ASSET_MAP).find(([_, asset]) => asset.slug === slug);
+  const assetEntry = Object.entries(ASSET_MAP).find(([, asset]) => asset.slug === slug);
   
   if (assetEntry) {
     return assetEntry[0]; // Return the key (e.g., 'aapl', 'msft')

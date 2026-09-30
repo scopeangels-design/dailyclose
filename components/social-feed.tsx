@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 type NewsApiItem = {
   title?: string;
   url?: string;
-  symbol?: string;
   publishedDate?: string;
   site?: string;
 };
@@ -39,7 +38,7 @@ function toMarketPulseItem(item: NewsApiItem, index: number): MarketPulseItem | 
     id: `${item.url}-${index}`,
     title: item.title,
     url: item.url,
-    label: item.symbol || item.site || 'Market News',
+    label: item.site || 'Market News',
     publishedDate: item.publishedDate,
   };
 }

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getYahooFinanceData } from '@/lib/data';
+import { getQuote } from '@/lib/data';
 import { format } from 'date-fns';
 
 /**
@@ -18,10 +18,10 @@ export async function GET() {
   try {
     // Fetch data for Bitcoin, S&P 500, DXY, and Gold
     const [btcData, spyData, dxyData, goldData] = await Promise.all([
-      getYahooFinanceData('BTC-USD', true), // true = isCrypto
-      getYahooFinanceData('SPY', false),
-      getYahooFinanceData('DX-Y.NYB', false), // Now using FMP-compatible UUP mapping
-      getYahooFinanceData('GC=F', false),
+      getQuote('BTC-USD', true), // true = isCrypto
+      getQuote('SPY', false),
+      getQuote('DX-Y.NYB', false),
+      getQuote('GC=F', false),
     ]);
 
     // Get current date in RSS format (RFC 822)
@@ -61,19 +61,15 @@ export async function GET() {
     };
 
     // Get values with fallbacks
-    const btcPrice = btcData?.price || null;
     const btcChange = btcData?.change24h || null;
     const btcClose = btcData?.prevClose || null;
 
-    const spyPrice = spyData?.price || null;
     const spyChange = spyData?.change24h || null;
     const spyClose = spyData?.prevClose || null;
 
-    const dxyPrice = dxyData?.price || null;
     const dxyChange = dxyData?.change24h || null;
     const dxyClose = dxyData?.prevClose || null;
 
-    const goldPrice = goldData?.price || null;
     const goldChange = goldData?.change24h || null;
     const goldClose = goldData?.prevClose || null;
 
@@ -103,7 +99,7 @@ export async function GET() {
           </tr>
           <tr>
             <td style="padding: 10px; border-bottom: 1px solid #ddd;"><strong>DXY</strong></td>
-            <td style="padding: 10px; text-align: right; border-bottom: 1px solid #ddd;">${formatPrice(dxyClose)}</td>
+            <td style="padding: 10px; text-align: right; border-bottom: 1px solid #ddd;">${dxyClose === null ? 'N/A' : dxyClose.toFixed(2)}</td>
             <td style="padding: 10px; text-align: right; border-bottom: 1px solid #ddd;">${formatChange(dxyChange)}</td>
           </tr>
           <tr>

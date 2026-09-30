@@ -15,6 +15,7 @@ const footerGroups = [
     links: [
       { href: '/methodology', label: 'Methodology' },
       { href: '/weekly-close', label: 'Weekly Close' },
+      { href: '/monthly-close', label: 'Monthly Close' },
     ],
   },
   {

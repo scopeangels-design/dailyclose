@@ -3,42 +3,73 @@ import { Button } from '@/components/ui/button';
 import { Footer } from '@/components/footer';
 import { Logo } from '@/components/logo';
 import { WeeklyCloseTimer } from '@/components/weekly-close-timer';
+import { CloseTimeZones } from '@/components/close-time-zones';
+import { CloseHistoryTable } from '@/components/close-history-table';
+import { getCloseHistory } from '@/lib/close-history';
+import { formatZoneTime, formatZoneWeekday, getNextCryptoClose } from '@/lib/timer';
 import type { Metadata } from 'next';
 
 const baseUrl = 'https://dailyclose.com';
 
-export const metadata: Metadata = {
-  title: 'Weekly Close Time for Crypto & Markets | DailyClose',
-  description: 'Learn what the weekly close means, when crypto traders commonly track the UTC weekly close, and how weekly close timing differs across markets.',
-  alternates: {
-    canonical: `${baseUrl}/weekly-close`,
-  },
-  openGraph: {
-    title: 'Weekly Close Time for Crypto & Markets | DailyClose',
-    description: 'Learn what the weekly close means, when crypto traders commonly track the UTC weekly close, and how weekly close timing differs across markets.',
-    url: `${baseUrl}/weekly-close`,
-    siteName: 'Daily Close',
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Weekly Close Time for Crypto & Markets | DailyClose',
-    description: 'Learn what the weekly close means and how crypto weekly close timing works in UTC.',
-  },
-};
+// Title and copy include the current ET time, which changes with daylight saving time.
+export const revalidate = 900;
+
+function getWeeklyCloseFacts() {
+  const target = getNextCryptoClose('weekly');
+  return {
+    target,
+    etDay: formatZoneWeekday(target, 'America/New_York'),
+    et: formatZoneTime(target, 'America/New_York'),
+    pt: formatZoneTime(target, 'America/Los_Angeles'),
+  };
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { etDay, et, pt } = getWeeklyCloseFacts();
+  const title = `Bitcoin Weekly Close Time: ${etDay} ${et} ET / 00:00 UTC | DailyClose`;
+  const description = `Bitcoin's weekly candle closes at 00:00 UTC Monday: ${etDay} ${et} ET (${pt} PT). Live countdown, your local time, and the last 12 BTC weekly closes.`;
+
+  return {
+    title,
+    description,
+    alternates: {
+      canonical: `${baseUrl}/weekly-close`,
+    },
+    openGraph: {
+      title,
+      description,
+      url: `${baseUrl}/weekly-close`,
+      siteName: 'Daily Close',
+      type: 'website',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+    },
+  };
+}
 
 const faqItems = [
   {
-    question: 'What is the weekly close?',
-    answer: 'The weekly close is the closing price reference for a completed weekly period. Traders use it to compare the current week with the prior week and to identify broader market bias.',
+    question: 'What time is the Bitcoin weekly close?',
+    answer: 'The Bitcoin weekly close is at 00:00 UTC on Monday, the moment Sunday ends in UTC. In New York that is Sunday 8:00 PM ET during daylight saving time and Sunday 7:00 PM ET in winter.',
   },
   {
-    question: 'What time is the crypto weekly close?',
-    answer: 'Crypto traders commonly track the weekly close at the end of the UTC week, around Sunday 23:59:59 UTC before the new UTC week begins.',
+    question: 'What time is the crypto weekly close in EST and PST?',
+    answer: 'In winter the weekly close is Sunday 7:00 PM EST, which is 4:00 PM PST. During US daylight saving time (mid-March to early November) it is Sunday 8:00 PM EDT, which is 5:00 PM PDT.',
+  },
+  {
+    question: 'What time is the weekly close in the UK and Australia?',
+    answer: 'In London the weekly close is 1:00 AM Monday during British Summer Time and midnight (00:00) Monday in winter. In Sydney it is 10:00 AM Monday from April to October and 11:00 AM Monday during Australian daylight time.',
+  },
+  {
+    question: 'When does the weekly candle close on Binance, Coinbase and TradingView?',
+    answer: 'Crypto weekly candles on major exchanges and TradingView crypto charts run Monday to Sunday in UTC, so the weekly candle closes at 00:00 UTC on Monday and the new weekly candle opens at the same moment.',
   },
   {
     question: 'Do stocks and crypto have the same weekly close?',
-    answer: 'No. Crypto trades continuously and is commonly tracked on UTC boundaries, while stocks depend on exchange sessions, weekends, and market holidays.',
+    answer: 'No. Crypto trades continuously and closes its weekly candle at 00:00 UTC Monday. US stocks close the week at the last regular session of the week, usually Friday 4:00 PM ET, and futures such as gold and oil close Friday 5:00 PM ET.',
   },
   {
     question: 'Is the weekly close a trading signal?',
@@ -50,7 +81,10 @@ function sanitizeJsonLd(obj: object): string {
   return JSON.stringify(obj).replace(/</g, '\\u003c');
 }
 
-export default function WeeklyClosePage() {
+export default async function WeeklyClosePage() {
+  const { target, etDay, et, pt } = getWeeklyCloseFacts();
+  const history = await getCloseHistory('BTC-USD');
+
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -119,23 +153,52 @@ export default function WeeklyClosePage() {
         </nav>
 
         <h1 className="text-4xl md:text-5xl font-bold mb-6 text-white">
-          Weekly Close Time for Crypto & Markets
+          Bitcoin Weekly Close Time
         </h1>
+
+        <div className="rounded-lg border border-blue-500/30 bg-blue-500/10 p-5 mb-6">
+          <p className="text-lg md:text-xl leading-relaxed text-white">
+            The Bitcoin weekly close is at <strong>00:00 UTC on Monday</strong>, which is{' '}
+            <strong>{etDay} {et} ET</strong> ({pt} PT).
+          </p>
+          <p className="mt-2 text-neutral-300 leading-relaxed">
+            That is when the weekly candle closes on Coinbase, Binance and TradingView crypto charts. It is the same for
+            Ethereum, Solana, XRP and every other crypto asset.
+          </p>
+        </div>
 
         <p className="text-neutral-400 text-lg leading-relaxed mb-8">
           The weekly close is the price reference traders use when one market week ends and the next begins. Crypto
-          traders commonly track the end of the UTC week, while stocks and macro assets depend on exchange sessions,
-          weekends, and holidays.
+          uses the end of the UTC week, while stocks and futures close the week on Friday.
         </p>
 
         <WeeklyCloseTimer />
+
+        <CloseTimeZones
+          kind="weekly"
+          initialTargetIso={target.toISOString()}
+          title="Next weekly close in your time zone"
+        />
+
+        {history && (
+          <div className="mb-8">
+            <CloseHistoryTable
+              id="btc-weekly-close-history"
+              title="Bitcoin weekly close history"
+              description="The last 12 completed BTC weekly closes, each taken at 00:00 UTC Monday."
+              rows={history.weekly}
+              period="week"
+            />
+          </div>
+        )}
 
         <section className="rounded-lg border border-neutral-800 bg-neutral-950/80 p-6 mb-8">
           <h2 className="text-2xl font-bold text-white mb-3">Crypto Weekly Close</h2>
           <p className="text-neutral-400 leading-relaxed">
             Because crypto trades 24/7, there is no traditional market close. Bitcoin, Ethereum, Solana, Chainlink,
-            and other crypto assets are commonly tracked against UTC candle boundaries. For weekly context, traders
-            usually watch the end of the UTC week before the new weekly candle begins.
+            and other crypto assets are tracked against UTC candle boundaries. The weekly candle runs from Monday
+            00:00 UTC to the next Monday 00:00 UTC, so the weekly close lands on Sunday evening in the Americas and
+            Monday morning in Asia and Australia.
           </p>
         </section>
 
@@ -147,18 +210,24 @@ export default function WeeklyClosePage() {
               and gives a broader reference for trend, momentum, and important price levels.
             </p>
             <p>
-              DailyClose shows daily, weekly, and monthly countdowns in the market dashboard. The current Phase 1 app
-              still uses provider previous close values for price cards, so historical weekly close tables should wait
-              for the data verification phase.
+              The last daily close of the week and the weekly close are the same moment: Sunday&apos;s daily candle
+              closes at 00:00 UTC Monday together with the weekly candle. For month-end timing, see the{' '}
+              <Link href="/monthly-close" className="text-blue-400 hover:text-blue-300 underline">
+                monthly close
+              </Link>
+              .
             </p>
           </div>
         </section>
 
         <section className="mb-8">
-          <h2 className="text-2xl font-bold text-white mb-4">Popular Weekly Close Pages</h2>
+          <h2 className="text-2xl font-bold text-white mb-4">Popular Close Pages</h2>
           <div className="flex flex-wrap gap-3">
             <Button asChild variant="outline" className="h-auto py-2 px-4">
               <Link href="/bitcoin-daily-close">Bitcoin daily close</Link>
+            </Button>
+            <Button asChild variant="outline" className="h-auto py-2 px-4">
+              <Link href="/monthly-close">Monthly close</Link>
             </Button>
             <Button asChild variant="outline" className="h-auto py-2 px-4">
               <Link href="/ethereum-daily-close">Ethereum daily close</Link>

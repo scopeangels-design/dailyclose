@@ -1,8 +1,6 @@
 'use client';
 
-import { useState } from 'react';
-
-export type Timeframe = 'daily' | 'weekly' | 'monthly';
+import type { Timeframe } from '@/lib/timer';
 
 interface TimeframeToggleProps {
   value: Timeframe;
@@ -34,5 +32,3 @@ export function TimeframeToggle({ value, onChange }: TimeframeToggleProps) {
     </div>
   );
 }
-
-

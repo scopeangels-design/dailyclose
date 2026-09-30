@@ -1,12 +1,11 @@
-import { ASSET_MAP } from './data';
-import { getMarketStatus } from './timer';
 import { getSessionTheme } from './theme';
-import type { AssetData, AssetResult, AssetInfo } from './types';
-import type { MarketStatus } from './timer';
+import type { AssetData, AssetResult } from './types';
+
+// Quotes older than this are labeled as delayed (served from cache after every source failed).
+const STALE_AFTER_MS = 15 * 60_000;
 
 interface ProcessAssetOptions {
   isHero?: boolean;
-  mag7Assets?: string[];
 }
 
 /**
@@ -17,8 +16,8 @@ export function processAssetData(
   assetKey: string,
   options: ProcessAssetOptions = {}
 ): AssetData | null {
-  const { isHero = false, mag7Assets = [] } = options;
-  
+  const { isHero = false } = options;
+
   const result = assetResults.find(r => r?.key === assetKey);
   if (!result) return null;
 
@@ -31,36 +30,23 @@ export function processAssetData(
       change24h: null,
       prevClose: null,
       marketStatus: 'flat',
-      assetType: asset.type === 'commodity' ? 'stock' : asset.type as 'crypto' | 'stock' | 'forex',
+      assetType: asset.type,
       slug: asset.slug,
       isHero,
       error: true,
     };
   }
 
-  const prevClose = data.prevClose ?? null;
-  const theme = getSessionTheme(data.price ?? null, prevClose);
-  
-  let marketStatusInfo: MarketStatus | undefined = undefined;
-  if (asset.type === 'stock' && (assetKey === 'spy' || mag7Assets.includes(assetKey) || assetKey === 'tnx' || assetKey === 'vix')) {
-    marketStatusInfo = getMarketStatus('stock');
-  } else if (assetKey === 'dxy') {
-    marketStatusInfo = getMarketStatus('dxy');
-  } else if ((assetKey === 'gold' || assetKey === 'crude') && asset.type === 'commodity') {
-    // Gold and Crude Oil futures use stock market hours
-    marketStatusInfo = getMarketStatus('stock');
-  }
-
   return {
     name: asset.name,
     price: data.price,
     change24h: data.change24h,
-    prevClose,
-    marketStatus: theme,
-    assetType: asset.type === 'commodity' ? 'stock' : asset.type as 'crypto' | 'stock' | 'forex',
+    prevClose: data.prevClose,
+    marketStatus: getSessionTheme(data.price, data.prevClose),
+    assetType: asset.type,
     slug: asset.slug,
     isHero,
-    marketStatusInfo,
+    source: data.source,
+    stale: Date.now() - data.asOf > STALE_AFTER_MS,
   };
 }
-

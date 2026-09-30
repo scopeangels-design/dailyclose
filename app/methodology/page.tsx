@@ -51,8 +51,8 @@ export default function MethodologyPage() {
 
         <p className="text-neutral-400 text-lg mb-8 leading-relaxed">
           DailyClose provides a standardized reference point for daily close times, previous close values, and
-          session states across cryptocurrency, equity, and macro markets. This page explains the current
-          methodology and where provider data may differ from a true candle or exchange-session close.
+          session states across cryptocurrency, equity, and macro markets. This page explains how closes are defined
+          and where the data comes from.
         </p>
 
         <nav className="mb-10 rounded-lg border border-neutral-800 bg-neutral-950/80 p-5">
@@ -67,11 +67,11 @@ export default function MethodologyPage() {
             <Link href="#market-hours" className="text-blue-400 hover:text-blue-300 underline">
               Market hours
             </Link>
-            <Link href="#provider-data" className="text-blue-400 hover:text-blue-300 underline">
-              Provider caveat
+            <Link href="#data-sources" className="text-blue-400 hover:text-blue-300 underline">
+              Data sources
             </Link>
             <Link href="#proxy-instruments" className="text-blue-400 hover:text-blue-300 underline">
-              Proxy instruments
+              Instruments
             </Link>
             <Link href="#session-state" className="text-blue-400 hover:text-blue-300 underline">
               Session states
@@ -89,8 +89,7 @@ export default function MethodologyPage() {
                 period&apos;s closing value.
               </p>
               <p>
-                DailyClose displays current price, previous close values from our data provider, and countdowns to
-                common close times. These values are reference data, not signals, recommendations, or predictions.
+                DailyClose displays current price, previous close values, and countdowns to common close times. These values are reference data, not signals, recommendations, or predictions.
               </p>
             </div>
           </section>
@@ -107,9 +106,13 @@ export default function MethodologyPage() {
                 Chainlink, and other crypto assets a shared daily reference point across global markets.
               </p>
               <p>
-                In the current Phase 1 implementation, page cards show the previous close value returned by the market
-                data provider. A later data phase should verify true UTC candle-close history before DailyClose labels
-                those values as calculated UTC candle closes.
+                The crypto weekly close is 00:00 UTC on Monday, the monthly close is 00:00 UTC on the 1st, and the
+                yearly close is 00:00 UTC on January 1. In New York, 00:00 UTC is 8:00 PM ET during daylight saving
+                time and 7:00 PM ET in winter.
+              </p>
+              <p>
+                Crypto prices and previous closes come from Coinbase USD daily candles, so the previous close shown is
+                the close of the last completed UTC day. Close history tables use the same candles.
               </p>
             </div>
           </section>
@@ -123,61 +126,54 @@ export default function MethodologyPage() {
                 16:00 Eastern Time.
               </p>
               <p>
-                These markets generally operate on weekdays and may be closed for market holidays. After-hours price
-                movement can differ from the regular-session close, so DailyClose treats provider previous close values
-                as reference data.
+                These markets operate on weekdays and close for market holidays. NYSE countdowns account for exchange
+                holidays and 1:00 PM ET early closes. After-hours price movement can differ from the regular-session
+                close, so DailyClose compares against the previous regular-session close.
               </p>
               <p>
-                Different assets have different close definitions. The current app uses provider quote fields for
-                previous close display; a later data phase should verify asset-specific close and settlement rules
-                before using stricter language.
+                Gold, silver, crude oil and the Dollar Index trade nearly around the clock on futures markets, from
+                Sunday 6:00 PM ET to Friday 5:00 PM ET with a daily break. DailyClose uses 5:00 PM ET as their daily
+                session close. Official futures settlement prices can be set at different times.
               </p>
             </div>
           </section>
 
-          <section id="provider-data">
-            <h2 className="text-2xl font-bold mb-4 text-white">Provider Previous Close Caveat</h2>
+          <section id="data-sources">
+            <h2 className="text-2xl font-bold mb-4 text-white">Data Sources</h2>
             <div className="text-neutral-400 space-y-3 leading-relaxed">
               <p>
-                The current DailyClose cards use current price and previous close fields returned by the configured
-                market data provider. For many assets this is a useful reference, but it may not always match a
-                manually calculated UTC candle close, futures settlement, exchange close, or adjusted historical close.
+                Crypto prices, previous closes and close history come from Coinbase USD daily candles. Stocks, indexes,
+                futures and the Dollar Index come from public market data feeds. Quotes refresh about once a minute,
+                and backup feeds are used automatically if a primary feed is unavailable.
               </p>
               <p>
-                Phase 1 improves search clarity without changing the data provider. A future phase should verify true
-                candle and session close data before adding historical close tables or stronger claims.
+                Closing prices can differ slightly between exchanges and data vendors, and official futures settlement
+                prices can differ from session closes. If every feed is temporarily unavailable, cards show the last
+                known values with a delayed-data notice.
               </p>
             </div>
           </section>
 
           <section id="proxy-instruments">
-            <h2 className="text-2xl font-bold mb-4 text-white">Disclosed Proxy Instruments</h2>
+            <h2 className="text-2xl font-bold mb-4 text-white">Instruments Shown</h2>
             <div className="text-neutral-400 space-y-3 leading-relaxed">
-              <p>
-                A small number of macro and commodity assets are not available on our current data plan tier. To keep
-                the page useful, those assets show a disclosed ETF proxy instead of the underlying index or futures
-                contract. The card on those pages always carries a visible caveat label.
-              </p>
               <ul className="list-disc pl-6 space-y-2">
-                <li>
-                  <span className="text-white font-semibold">Dollar Index (DXY):</span> shown via the UUP ETF (Invesco DB
-                  US Dollar Index Bullish Fund). UUP tracks DXY direction but trades at a different absolute price
-                  level. The DXY index quote itself is not available on our current data plan.
-                </li>
-                <li>
-                  <span className="text-white font-semibold">Crude Oil (WTI):</span> shown via the USO ETF (United States
-                  Oil Fund). USO holds front-month WTI futures and has known tracking error vs spot WTI. The WTI
-                  futures contract is not available on our current data plan.
-                </li>
                 <li>
                   <span className="text-white font-semibold">S&amp;P 500:</span> shown via the SPY ETF, which is the
                   most widely tracked S&amp;P 500 vehicle but is not the index itself.
                 </li>
+                <li>
+                  <span className="text-white font-semibold">Dollar Index:</span> the ICE US Dollar Index (DXY) level.
+                </li>
+                <li>
+                  <span className="text-white font-semibold">Gold, silver and crude oil:</span> front-month futures
+                  (COMEX gold and silver, NYMEX WTI crude).
+                </li>
+                <li>
+                  <span className="text-white font-semibold">10-Year Treasury:</span> the CBOE 10-Year Treasury yield
+                  index, shown as a percentage yield.
+                </li>
               </ul>
-              <p>
-                The 10-Year Treasury yield is now sourced from a dedicated Treasury rates feed and reflects the actual
-                yield, not an ETF proxy.
-              </p>
             </div>
           </section>
 

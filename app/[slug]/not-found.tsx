@@ -7,7 +7,7 @@ export default function NotFound() {
       <div className="text-center">
         <h1 className="text-4xl font-bold mb-4">Asset Not Found</h1>
         <p className="text-muted-foreground mb-6">
-          The asset you're looking for doesn't exist.
+          The asset you&apos;re looking for doesn&apos;t exist.
         </p>
         <Button asChild>
           <Link href="/">Go Home</Link>

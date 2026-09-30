@@ -1,84 +1,58 @@
 import { Timer } from './timer';
-import { AssetType } from '@/lib/timer';
+import { AssetType, Timeframe } from '@/lib/timer';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { SessionTheme, getThemeClasses } from '@/lib/theme';
 import { ShareButton } from './share-button';
 import { ASSET_MAP } from '@/lib/asset-map';
+import { formatAssetValue, formatChangePct } from '@/lib/format';
+import type { QuoteSource } from '@/lib/types';
 import Link from 'next/link';
 
 interface AssetCardProps {
   name: string;
   price: number | null;
-  change24h: number | null;
   prevClose: number | null;
   marketStatus: SessionTheme;
   assetType: AssetType;
   isHero?: boolean;
   slug?: string;
-  targetDate?: Date;
-  timerLabel?: string;
-  targetTimeString?: string;
+  timeframe?: Timeframe;
   hideTimer?: boolean;
   timerFirst?: boolean;
+  mobileCompact?: boolean;
+  source?: QuoteSource;
+  stale?: boolean;
   error?: boolean;
 }
 
-export function AssetCard({ 
-  name, 
-  price, 
-  change24h, 
+export function AssetCard({
+  name,
+  price,
   prevClose,
   marketStatus,
-  assetType, 
+  assetType,
   isHero = false,
   slug,
-  targetDate,
-  timerLabel,
-  targetTimeString,
+  timeframe = 'daily',
   hideTimer = false,
   timerFirst = false,
+  mobileCompact = false,
+  source,
+  stale = false,
   error = false,
 }: AssetCardProps) {
   // Get asset config for display format (e.g., percentage for Treasury)
   const assetConfig = slug ? Object.values(ASSET_MAP).find(a => a.slug === slug) : null;
   const isPercentage = assetConfig?.displayFormat === 'percentage';
-  const percentageDivisor = assetConfig?.percentageDivisor ?? 1;
   const caveatLabel = assetConfig?.caveatLabel;
   const isCrypto = assetType === 'crypto';
 
-  const formatPrice = (value: number | null) => {
-    if (value === null) return 'Loading...';
-
-    if (isPercentage) {
-      const percentage = value / percentageDivisor;
-      return `${percentage.toFixed(2)}%`;
-    }
-
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(value);
-  };
-
-  const formatChange = (value: number | null) => {
-    if (value === null) return '--';
-    const sign = value > 0 ? '+' : '';
-    return `${sign}${value.toFixed(2)}%`;
-  };
+  const formatPrice = (value: number | null) => (value === null ? '--' : formatAssetValue(value, assetConfig));
 
   const calculateSessionChange = (): number | null => {
     if (price === null || prevClose === null || prevClose === 0) {
       return null;
     }
-
-    if (isPercentage) {
-      const currentPct = price / percentageDivisor;
-      const prevPct = prevClose / percentageDivisor;
-      return ((currentPct - prevPct) / prevPct) * 100;
-    }
-
     return ((price - prevClose) / prevClose) * 100;
   };
 
@@ -95,11 +69,9 @@ export function AssetCard({
   };
 
   const getPrevCloseLabel = () => {
-    if (isCrypto) return 'Prev close (provider)';
-    return 'Previous session close';
+    if (isCrypto) return source === 'coinbase' ? 'Prev daily close (00:00 UTC)' : 'Prev close';
+    return isPercentage ? 'Previous close' : 'Previous session close';
   };
-
-  const getChangeLabel = () => (isCrypto ? '24h' : 'Session');
 
   const theme = getThemeClasses(marketStatus);
 
@@ -114,37 +86,44 @@ export function AssetCard({
     }
   };
 
+  const renderNotes = (className: string) => (
+    <>
+      {caveatLabel && <div className={`text-amber-400/90 ${className}`}>{caveatLabel}</div>}
+      {stale && <div className={`text-amber-400/90 ${className}`}>Delayed data: live feed temporarily unavailable</div>}
+    </>
+  );
+
   const renderTimer = (spacingClass = 'mt-[34px]') => {
     if (hideTimer) return null;
 
     return (
       <div className={spacingClass}>
-        <Timer
-          assetType={assetType}
-          showLabel={true}
-          targetDate={targetDate}
-          label={timerLabel}
-        />
-        {targetTimeString && (
-          <div className="text-xs text-neutral-500 mt-[8px]">
-            {targetTimeString}
-          </div>
-        )}
+        <Timer assetType={assetType} timeframe={timeframe} showLabel={true} showTarget={true} />
+      </div>
+    );
+  };
+
+  const renderCompactMobileTimer = () => {
+    if (hideTimer) return null;
+
+    return (
+      <div className="mb-4">
+        <Timer assetType={assetType} timeframe={timeframe} showLabel={true} showTarget={true} size="compact" />
       </div>
     );
   };
 
   const renderCardWrapper = (children: React.ReactNode, padding = 'p-8') => {
     const cardClasses = `relative rounded-2xl border overflow-hidden bg-neutral-950/90 ${padding} ${theme.border} transition-all hover:bg-white/5 cursor-pointer`;
-    
+
     if (slug) {
       return (
-        <Link 
-          href={`/${slug}`} 
+        <Link
+          href={`/${slug}`}
           className="block"
           aria-label={`View ${name} daily close details`}
         >
-          <div 
+          <div
             className={cardClasses}
             role="article"
             aria-label={`${name} market data`}
@@ -154,9 +133,9 @@ export function AssetCard({
         </Link>
       );
     }
-    
+
     return (
-      <div 
+      <div
         className={cardClasses}
         role="article"
         aria-label={`${name} market data`}
@@ -171,9 +150,62 @@ export function AssetCard({
       <>
         {/* Glow overlay */}
         <div className={`absolute inset-0 pointer-events-none ${theme.glow}`} />
-        
+
         {/* Content */}
-        <div className="relative z-10">
+        {mobileCompact && (
+          <div className="relative z-10 md:hidden">
+            {renderCompactMobileTimer()}
+
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-[30px] font-bold leading-tight text-white">{name}</h2>
+                {sessionChangePct !== null && (
+                  <div className={`mt-1 flex items-center gap-2 text-base font-semibold ${theme.accent}`}>
+                    {getStatusIcon()}
+                    <span>{formatChangePct(sessionChangePct)}</span>
+                    <span className="text-xs font-normal text-neutral-500">vs close</span>
+                  </div>
+                )}
+              </div>
+              {slug && price !== null && (
+                <ShareButton
+                  name={name}
+                  slug={slug}
+                  price={price}
+                  prevClose={prevClose}
+                  sessionLabel={getStatusText()}
+                  sessionPct={sessionChangePct}
+                />
+              )}
+            </div>
+
+            {error ? (
+              <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3">
+                <div className="text-sm font-semibold text-red-300">Unable to load data</div>
+                <div className="text-xs text-neutral-500">Please try refreshing the page</div>
+              </div>
+            ) : (
+              <>
+                <div className="mb-3 text-[42px] font-bold leading-none text-white">
+                  {formatPrice(price)}
+                </div>
+                <div className="space-y-2 text-sm text-neutral-400">
+                  {prevClose !== null ? (
+                    <div>{getPrevCloseLabel()}: {formatPrice(prevClose)}</div>
+                  ) : (
+                    <div>Prev close unavailable</div>
+                  )}
+                  {renderNotes('text-xs leading-snug')}
+                  <div className={`inline-block px-3 py-1.5 rounded-md text-xs font-semibold ${theme.chip}`}>
+                    {getStatusText()}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        <div className={`relative z-10 ${mobileCompact ? 'hidden md:block' : ''}`}>
           {timerFirst && renderTimer('mb-[21px] md:mb-[34px]')}
 
           <div className="flex items-center justify-between mb-[21px]">
@@ -183,7 +215,7 @@ export function AssetCard({
                 <div className="flex flex-col items-end">
                   <div className={`flex items-center gap-[8px] ${theme.accent}`}>
                     {getStatusIcon()}
-                    <span className="text-[21px] font-semibold">{formatChange(sessionChangePct)}</span>
+                    <span className="text-[21px] font-semibold">{formatChangePct(sessionChangePct)}</span>
                   </div>
                   <div className="text-xs text-neutral-400 mt-[5px]">vs Prev Close</div>
                 </div>
@@ -200,7 +232,7 @@ export function AssetCard({
               )}
             </div>
           </div>
-          
+
           <div className="mb-[34px]">
             {error ? (
               <div className="text-center py-[21px]">
@@ -211,24 +243,15 @@ export function AssetCard({
               <>
                 <div className="text-[55px] font-bold mb-[13px] text-white">{formatPrice(price)}</div>
                 {prevClose !== null ? (
-                  <div className="text-sm text-neutral-400 mb-[8px]">
+                  <div className="text-sm text-neutral-400 mb-[21px]">
                     {getPrevCloseLabel()}: {formatPrice(prevClose)}
                   </div>
                 ) : (
-                  <div className="text-sm text-neutral-500 mb-[8px]">
+                  <div className="text-sm text-neutral-500 mb-[21px]">
                     Prev close unavailable
                   </div>
                 )}
-                {change24h !== null && (
-                  <div className="text-xs text-neutral-500 mb-[21px]">
-                    {getChangeLabel()}: {formatChange(change24h)}
-                  </div>
-                )}
-                {caveatLabel && (
-                  <div className="text-xs text-amber-400/90 mb-[13px]">
-                    {caveatLabel}
-                  </div>
-                )}
+                {renderNotes('text-xs mb-[13px]')}
                 <div className={`inline-block px-[13px] py-[5px] rounded-md text-sm font-semibold ${theme.chip}`}>
                   {getStatusText()}
                 </div>
@@ -258,7 +281,7 @@ export function AssetCard({
     <>
       {/* Glow overlay */}
       <div className={`absolute inset-0 pointer-events-none ${theme.glow}`} />
-      
+
       {/* Content */}
       <div className="relative z-10">
         <div className="flex items-center justify-between mb-[13px]">
@@ -268,7 +291,7 @@ export function AssetCard({
               <div className="flex flex-col items-end">
                 <div className={`flex items-center gap-[5px] ${theme.accent}`}>
                   {getSmallStatusIcon()}
-                  <span className="text-sm font-semibold">{formatChange(sessionChangePct)}</span>
+                  <span className="text-sm font-semibold">{formatChangePct(sessionChangePct)}</span>
                 </div>
                 <div className="text-xs text-neutral-400 mt-[3px]">vs Prev Close</div>
               </div>
@@ -285,7 +308,7 @@ export function AssetCard({
             )}
           </div>
         </div>
-        
+
         <div className="mb-[21px]">
           {error ? (
             <div className="text-center py-[13px]">
@@ -304,16 +327,7 @@ export function AssetCard({
                   Prev close unavailable
                 </div>
               )}
-              {change24h !== null && (
-                <div className="text-xs text-neutral-500 mt-[5px]">
-                  {getChangeLabel()}: {formatChange(change24h)}
-                </div>
-              )}
-              {caveatLabel && (
-                <div className="text-[10px] text-amber-400/90 mt-[5px] leading-snug">
-                  {caveatLabel}
-                </div>
-              )}
+              {renderNotes('text-[10px] mt-[5px] leading-snug')}
             </>
           )}
         </div>
@@ -323,20 +337,13 @@ export function AssetCard({
             {getStatusText()}
           </div>
           {!hideTimer && (
-            <>
-              <Timer 
-                assetType={assetType} 
-                className="text-[34px]" 
-                showLabel={true}
-                targetDate={targetDate}
-                label={timerLabel}
-              />
-              {targetTimeString && (
-                <div className="text-xs text-neutral-500 mt-[5px]">
-                  {targetTimeString}
-                </div>
-              )}
-            </>
+            <Timer
+              assetType={assetType}
+              timeframe={timeframe}
+              className="text-[34px]"
+              showLabel={true}
+              showTarget={true}
+            />
           )}
         </div>
       </div>
