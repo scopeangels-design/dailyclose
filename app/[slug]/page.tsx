@@ -205,14 +205,7 @@ export async function generateMetadata({ params }: SlugPageProps): Promise<Metad
     : `${assetInfo.name} Daily Close Price & Market Close | DailyClose`;
   const description = getMetadataDescription(assetName, data?.prevClose ?? null);
 
-  // FMP image CDN only resolves clean stock/ETF tickers (e.g. NVDA, SPY).
-  // Index, futures, and crypto-pair symbols (^VIX, ^TNX, GC=F, BTC-USD, etc.)
-  // do not have logos and would 404, breaking the OG card on those pages.
-  const ogImage =
-    assetInfo.type === 'stock' && /^[A-Z]+$/.test(assetInfo.symbol)
-      ? `https://image.financialmodelingprep.com/stable/image?symbol=${assetInfo.symbol}`
-      : null;
-
+  // The share image comes from ./opengraph-image.tsx.
   return {
     title,
     description,
@@ -225,7 +218,6 @@ export async function generateMetadata({ params }: SlugPageProps): Promise<Metad
       type: 'website',
       url: canonicalUrl,
       siteName: 'Daily Close',
-      images: ogImage ? [ogImage] : [],
     },
     twitter: {
       card: 'summary_large_image',
