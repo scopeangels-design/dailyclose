@@ -42,6 +42,20 @@ function readTag(item: string, tag: string): string | null {
   return match ? toPlainText(match[1]) : null;
 }
 
+// Publisher self-promotion and paid posts aren't news. Feeds label most of them: Decrypt uses the
+// "Our Company" category and CNBC a <metadata:sponsored> flag. The title checks catch unlabeled ones.
+const PROMO_CATEGORIES = /^(our company|sponsored|press releases?|partner content|paid content|advertorial)$/i;
+const PROMO_TITLE = /\b(sponsored|press release|partner content|paid content)\b/i;
+const SELF_PROMO_TITLE = /\b(introducing|powered by|presented by|announces|launches|join us|webinar|giveaway)\b/i;
+
+function isPromotional(item: string, title: string, site: string): boolean {
+  const categories = [...item.matchAll(/<category[^>]*>([\s\S]*?)<\/category>/g)].map(([, raw]) => toPlainText(raw));
+  if (categories.some((category) => PROMO_CATEGORIES.test(category))) return true;
+  if (/<metadata:sponsored>\s*true\s*</i.test(item)) return true;
+  if (PROMO_TITLE.test(title)) return true;
+  return title.toLowerCase().includes(site.toLowerCase()) && SELF_PROMO_TITLE.test(title);
+}
+
 function truncate(text: string, max: number): string {
   if (text.length <= max) return text;
   return `${text.slice(0, text.lastIndexOf(' ', max)).replace(/[,;:.\s]+$/, '')}…`;
@@ -64,14 +78,15 @@ async function fetchFeed(feed: (typeof FEEDS)[number]): Promise<NewsItem[]> {
   }
 
   const xml = await res.text();
-  return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 10).flatMap(([, item]) => {
+  return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].flatMap(([, item]) => {
     const title = readTag(item, 'title');
     const url = readTag(item, 'link');
     const published = new Date(readTag(item, 'pubDate') ?? '');
     if (!title || !url?.startsWith('https://') || Number.isNaN(published.getTime())) return [];
+    if (isPromotional(item, title, feed.site)) return [];
     const summary = truncate(readTag(item, 'description') ?? '', SUMMARY_MAX_CHARS);
     return [{ id: hashId(url), title, url, site: feed.site, publishedDate: published.toISOString(), summary }];
-  });
+  }).slice(0, 10);
 }
 
 // Paid backup while the FMP subscription is active.
