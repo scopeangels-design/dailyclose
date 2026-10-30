@@ -3,34 +3,7 @@ import type { QuoteData, QuoteSource } from './types';
 import { ASSET_MAP } from './asset-map';
 
 const SOURCE_TIMEOUT_MS = 5000;
-const FMP_API_KEY = process.env.FMP_API_KEY;
-const FMP_BASE_URL = 'https://financialmodelingprep.com/stable';
 const USER_AGENT = 'Mozilla/5.0 (compatible; DailyClose/1.0; +https://dailyclose.com)';
-
-// FMP is a paid backup. Only symbols where FMP returns the same instrument are listed:
-// DXY and WTI crude are gated on the current plan (only UUP/USO ETF proxies, at a
-// different price level), so they have no FMP backup.
-const FMP_BACKUP_SYMBOLS: Record<string, string> = {
-  'BTC-USD': 'BTCUSD',
-  'ETH-USD': 'ETHUSD',
-  'SOL-USD': 'SOLUSD',
-  'DOGE-USD': 'DOGEUSD',
-  'ADA-USD': 'ADAUSD',
-  'XRP-USD': 'XRPUSD',
-  'BNB-USD': 'BNBUSD',
-  'LINK-USD': 'LINKUSD',
-  'GC=F': 'GCUSD',
-  'SI=F': 'SIUSD',
-  '^VIX': '^VIX',
-  SPY: 'SPY',
-  NVDA: 'NVDA',
-  TSLA: 'TSLA',
-  AAPL: 'AAPL',
-  MSFT: 'MSFT',
-  GOOGL: 'GOOGL',
-  AMZN: 'AMZN',
-  META: 'META',
-};
 
 // marketTime: epoch ms of the price itself (last trade / candle), when the source reports it.
 type RawQuote = { price: number; prevClose: number | null; marketTime?: number };
@@ -94,45 +67,12 @@ async function fromYahoo(symbol: string): Promise<RawQuote> {
   };
 }
 
-async function fromFmp(symbol: string): Promise<RawQuote> {
-  if (!FMP_API_KEY) {
-    throw new Error('FMP_API_KEY not set');
-  }
-
-  if (symbol === '^TNX') {
-    // Daily Treasury rates, most recent first, yields in percent (e.g. 4.39).
-    const rows = (await fetchJson(`${FMP_BASE_URL}/treasury-rates?apikey=${FMP_API_KEY}`, 'FMP treasury-rates')) as {
-      year10?: number;
-    }[];
-    if (!isPositiveNumber(rows?.[0]?.year10)) {
-      throw new Error('FMP treasury-rates returned no 10Y yield');
-    }
-    return { price: rows[0].year10, prevClose: rows[1]?.year10 ?? null };
-  }
-
-  const fmpSymbol = FMP_BACKUP_SYMBOLS[symbol];
-  if (!fmpSymbol) {
-    throw new Error(`No FMP backup for ${symbol}`);
-  }
-  const rows = (await fetchJson(`${FMP_BASE_URL}/quote?symbol=${fmpSymbol}&apikey=${FMP_API_KEY}`, `FMP ${fmpSymbol}`)) as {
-    price?: number;
-    previousClose?: number;
-    timestamp?: number;
-  }[];
-  if (!isPositiveNumber(rows?.[0]?.price)) {
-    throw new Error(`FMP ${fmpSymbol} returned no price`);
-  }
-  return {
-    price: rows[0].price,
-    prevClose: rows[0].previousClose ?? null,
-    marketTime: isPositiveNumber(rows[0].timestamp) ? rows[0].timestamp * 1000 : undefined,
-  };
-}
-
+// Crypto: Coinbase, then Yahoo as backup. Everything else has a single free source (Yahoo); if it fails,
+// getQuote keeps serving the last good quote and cards show a delayed-data notice.
 async function fetchQuote(symbol: string, isCrypto: boolean): Promise<QuoteData> {
   const sources: [QuoteSource, (s: string) => Promise<RawQuote>][] = isCrypto
-    ? [['coinbase', fromCoinbase], ['yahoo', fromYahoo], ['fmp', fromFmp]]
-    : [['yahoo', fromYahoo], ['fmp', fromFmp]];
+    ? [['coinbase', fromCoinbase], ['yahoo', fromYahoo]]
+    : [['yahoo', fromYahoo]];
   const failures: string[] = [];
 
   for (const [source, load] of sources) {

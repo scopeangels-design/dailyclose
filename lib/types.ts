@@ -1,7 +1,7 @@
 import type { AssetType } from './timer';
 import type { AssetMapEntry } from './asset-map';
 
-export type QuoteSource = 'coinbase' | 'yahoo' | 'fmp';
+export type QuoteSource = 'coinbase' | 'yahoo';
 
 export interface QuoteData {
   price: number;

@@ -89,50 +89,16 @@ async function fetchFeed(feed: (typeof FEEDS)[number]): Promise<NewsItem[]> {
   }).slice(0, 10);
 }
 
-// Paid backup while the FMP subscription is active.
-async function fetchFmpNews(): Promise<NewsItem[]> {
-  const key = process.env.FMP_API_KEY;
-  if (!key) return [];
-  const res = await fetch(`https://financialmodelingprep.com/stable/news/general-latest?limit=20&apikey=${key}`, {
-    next: { revalidate: 300 },
-    signal: AbortSignal.timeout(5000),
-  });
-  if (!res.ok) {
-    throw new Error(`FMP news HTTP ${res.status}`);
-  }
-  const rows = (await res.json()) as { title?: string; url?: string; site?: string; publishedDate?: string; text?: string }[];
-  return rows.flatMap((row) => {
-    const published = new Date(row.publishedDate ?? '');
-    if (!row.title || !row.url || Number.isNaN(published.getTime())) return [];
-    return [{
-      id: hashId(row.url),
-      title: row.title,
-      url: row.url,
-      site: row.site ?? 'Market News',
-      publishedDate: published.toISOString(),
-      summary: truncate(toPlainText(row.text ?? ''), SUMMARY_MAX_CHARS),
-    }];
-  });
-}
-
-/** Newest headlines across the free feeds (FMP news as backup), newest first. */
+/** Newest headlines across the free feeds, newest first. Any one feed can fail without emptying the list. */
 export async function getNews(limit: number = 10): Promise<NewsItem[]> {
   const results = await Promise.allSettled(FEEDS.map(fetchFeed));
-  let items = results.flatMap((result, i) => {
+  const items = results.flatMap((result, i) => {
     if (result.status === 'rejected') {
       console.warn(`News feed ${FEEDS[i].site} failed:`, result.reason);
       return [];
     }
     return result.value;
   });
-
-  if (items.length === 0) {
-    try {
-      items = await fetchFmpNews();
-    } catch (error) {
-      console.error('News Fetch Error:', error);
-    }
-  }
 
   return items.sort((a, b) => b.publishedDate.localeCompare(a.publishedDate)).slice(0, limit);
 }
