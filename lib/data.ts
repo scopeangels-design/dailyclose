@@ -32,7 +32,8 @@ const FMP_BACKUP_SYMBOLS: Record<string, string> = {
   META: 'META',
 };
 
-type RawQuote = { price: number; prevClose: number | null };
+// marketTime: epoch ms of the price itself (last trade / candle), when the source reports it.
+type RawQuote = { price: number; prevClose: number | null; marketTime?: number };
 
 async function fetchJson(url: string, label: string): Promise<unknown> {
   const res = await fetch(url, {
@@ -50,33 +51,47 @@ function isPositiveNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0;
 }
 
-// Coinbase Exchange daily candles are UTC days: [time, low, high, open, close, volume], newest first.
-// The newest candle is the in-progress UTC day, so its close is the current price and the
-// previous candle's close is the true 00:00 UTC daily close.
+// Price from the Coinbase Exchange ticker (real time). Previous close from the daily candles, which are
+// UTC days ([time, low, high, open, close, volume], newest first): the close of yesterday's candle is the
+// true 00:00 UTC daily close. The candles endpoint lags the ticker, so it isn't used for the current price.
 async function fromCoinbase(symbol: string): Promise<RawQuote> {
-  const candles = (await fetchJson(
-    `https://api.exchange.coinbase.com/products/${symbol}/candles?granularity=86400`,
-    `Coinbase ${symbol}`
-  )) as number[][];
-  const todayStart = Math.floor(Date.now() / 86_400_000) * 86_400;
-  const [current, previous] = candles ?? [];
+  const [ticker, candles] = await Promise.all([
+    fetchJson(`https://api.exchange.coinbase.com/products/${symbol}/ticker`, `Coinbase ticker ${symbol}`) as Promise<{
+      price?: string;
+      time?: string;
+    }>,
+    fetchJson(`https://api.exchange.coinbase.com/products/${symbol}/candles?granularity=86400`, `Coinbase ${symbol}`) as Promise<
+      number[][]
+    >,
+  ]);
+  const price = Number(ticker.price);
+  const yesterdayStart = Math.floor(Date.now() / 86_400_000) * 86_400 - 86_400;
+  const yesterday = candles?.find((candle) => candle[0] === yesterdayStart);
 
-  if (!current || current[0] !== todayStart || previous?.[0] !== todayStart - 86_400) {
-    throw new Error(`Coinbase ${symbol} has no candle for the current UTC day yet`);
+  if (!isPositiveNumber(price) || !yesterday) {
+    throw new Error(`Coinbase ${symbol} returned no price or no candle for the previous UTC day`);
   }
-  return { price: current[4], prevClose: previous[4] };
+  const tradeTime = Date.parse(ticker.time ?? '');
+  return { price, prevClose: yesterday[4], marketTime: Number.isNaN(tradeTime) ? undefined : tradeTime };
 }
 
 async function fromYahoo(symbol: string): Promise<RawQuote> {
   const data = (await fetchJson(
     `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=1d&interval=1d`,
     `Yahoo ${symbol}`
-  )) as { chart?: { result?: { meta?: { regularMarketPrice?: number; chartPreviousClose?: number } }[] } };
+  )) as {
+    chart?: { result?: { meta?: { regularMarketPrice?: number; chartPreviousClose?: number; regularMarketTime?: number } }[] };
+  };
   const meta = data.chart?.result?.[0]?.meta;
   if (!meta || !isPositiveNumber(meta.regularMarketPrice)) {
     throw new Error(`Yahoo ${symbol} returned no price`);
   }
-  return { price: meta.regularMarketPrice, prevClose: meta.chartPreviousClose ?? null };
+  // After the session ends, regularMarketPrice is the official regular-session close (not after-hours).
+  return {
+    price: meta.regularMarketPrice,
+    prevClose: meta.chartPreviousClose ?? null,
+    marketTime: isPositiveNumber(meta.regularMarketTime) ? meta.regularMarketTime * 1000 : undefined,
+  };
 }
 
 async function fromFmp(symbol: string): Promise<RawQuote> {
@@ -102,11 +117,16 @@ async function fromFmp(symbol: string): Promise<RawQuote> {
   const rows = (await fetchJson(`${FMP_BASE_URL}/quote?symbol=${fmpSymbol}&apikey=${FMP_API_KEY}`, `FMP ${fmpSymbol}`)) as {
     price?: number;
     previousClose?: number;
+    timestamp?: number;
   }[];
   if (!isPositiveNumber(rows?.[0]?.price)) {
     throw new Error(`FMP ${fmpSymbol} returned no price`);
   }
-  return { price: rows[0].price, prevClose: rows[0].previousClose ?? null };
+  return {
+    price: rows[0].price,
+    prevClose: rows[0].previousClose ?? null,
+    marketTime: isPositiveNumber(rows[0].timestamp) ? rows[0].timestamp * 1000 : undefined,
+  };
 }
 
 async function fetchQuote(symbol: string, isCrypto: boolean): Promise<QuoteData> {
@@ -117,12 +137,20 @@ async function fetchQuote(symbol: string, isCrypto: boolean): Promise<QuoteData>
 
   for (const [source, load] of sources) {
     try {
-      const { price, prevClose } = await load(symbol);
+      const { price, prevClose, marketTime } = await load(symbol);
       const change24h = isPositiveNumber(prevClose) ? ((price - prevClose) / prevClose) * 100 : null;
       if (failures.length > 0) {
         console.warn(`Quote for ${symbol} served by ${source} after: ${failures.join('; ')}`);
       }
-      return { price, prevClose: isPositiveNumber(prevClose) ? prevClose : null, change24h, source, asOf: Date.now() };
+      const asOf = Date.now();
+      return {
+        price,
+        prevClose: isPositiveNumber(prevClose) ? prevClose : null,
+        change24h,
+        source,
+        asOf,
+        marketTime: marketTime ?? asOf,
+      };
     } catch (error) {
       failures.push(error instanceof Error ? error.message : String(error));
     }
@@ -132,17 +160,31 @@ async function fetchQuote(symbol: string, isCrypto: boolean): Promise<QuoteData>
   throw new Error(`All quote sources failed for ${symbol}: ${failures.join('; ')}`);
 }
 
-export async function getQuote(symbol: string, isCrypto: boolean = false): Promise<QuoteData | null> {
+/**
+ * Cached quote (refreshed at most once a minute). Outside a page render, unstable_cache returns a stale
+ * entry immediately and refreshes in the background, so callers that need a fresh price (the live price
+ * endpoint) pass maxAgeMs to fetch directly when the cached quote is older than that.
+ */
+export async function getQuote(symbol: string, isCrypto: boolean = false, maxAgeMs?: number): Promise<QuoteData | null> {
+  let cached: QuoteData | null = null;
   try {
-    return await unstable_cache(
+    cached = await unstable_cache(
       () => fetchQuote(symbol, isCrypto),
-      ['quote-v3', symbol],
+      ['quote-v4', symbol],
       { revalidate: 60, tags: ['asset-data', symbol] }
     )();
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
-    return null;
   }
+
+  if (maxAgeMs !== undefined && (!cached || Date.now() - cached.asOf > maxAgeMs)) {
+    try {
+      return await fetchQuote(symbol, isCrypto);
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : error);
+    }
+  }
+  return cached;
 }
 
 // Re-export ASSET_MAP and getAssetFromSlug for convenience

@@ -188,10 +188,10 @@ export default async function Home() {
             <div id="stock-daily-closes" className="border border-neutral-800 bg-neutral-950/80 rounded-lg p-[21px]">
               <h3 className="text-[21px] font-bold text-white mb-[8px]">Stock daily close</h3>
               <p className="text-sm text-neutral-400 mb-[13px]">
-                Follow previous closes and session countdowns for S&P 500 and large-cap technology stocks.
+                Follow previous closes and session countdowns for the SPY S&P 500 ETF and large-cap technology stocks.
               </p>
               <Link href="/spy-daily-close" className="text-sm text-blue-400 hover:text-blue-300 underline">
-                View S&P 500
+                View SPY (S&P 500 ETF)
               </Link>
             </div>
             <div id="macro-daily-closes" className="border border-neutral-800 bg-neutral-950/80 rounded-lg p-[21px]">

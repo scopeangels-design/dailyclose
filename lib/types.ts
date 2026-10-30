@@ -11,6 +11,8 @@ export interface QuoteData {
   source: QuoteSource;
   // Epoch ms when the quote was fetched
   asOf: number;
+  // Epoch ms of the price itself (last trade, or the session close once the market is closed)
+  marketTime: number;
 }
 
 // Processed asset data for components
@@ -25,6 +27,7 @@ export interface AssetData {
   isHero?: boolean;
   source?: QuoteSource;
   stale?: boolean;
+  marketTime?: number;
   error?: boolean;
 }
 

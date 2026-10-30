@@ -1,38 +1,32 @@
-import { ASSET_MAP, getAssetData, getAssetFromSlug } from '@/lib/data';
-import { formatAssetValue } from '@/lib/format';
-import { formatZoneTime, getNextCryptoClose } from '@/lib/timer';
+import { ASSET_MAP, getAssetFromSlug } from '@/lib/data';
 import { OG_CONTENT_TYPE, OG_SIZE, renderOgCard } from '@/lib/og';
 
-export const alt = 'DailyClose asset daily close price and close time';
+export const alt = 'DailyClose asset daily close time';
 export const size = OG_SIZE;
 export const contentType = OG_CONTENT_TYPE;
-export const revalidate = 3600;
 
+// No live prices or US-local times here: X and other apps cache preview images for days, so the card
+// only shows facts that stay true (the close time in UTC or ET market terms).
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const assetKey = getAssetFromSlug(slug);
   const asset = assetKey ? ASSET_MAP[assetKey] : null;
 
-  if (!assetKey || !asset) {
+  if (!asset) {
     return renderOgCard({ eyebrow: 'DailyClose', title: 'Daily close times for crypto, stocks & macro' });
   }
 
-  const data = await getAssetData(assetKey);
-  const closeLine =
+  const close =
     asset.type === 'crypto'
-      ? `Daily close: 00:00 UTC (${formatZoneTime(getNextCryptoClose('daily'), 'America/New_York')} ET)`
+      ? { value: '00:00 UTC', line: 'Every day · live countdown in your time zone' }
       : asset.type === 'stock'
-        ? 'Daily close: 4:00 PM ET (NYSE)'
-        : 'Daily session close: 5:00 PM ET';
+        ? { value: '4:00 PM ET', line: 'NYSE regular session · holiday-aware countdown' }
+        : { value: '5:00 PM ET', line: 'Futures session close · live countdown' };
 
   return renderOgCard({
     eyebrow: `${asset.name} daily close`,
-    title: `${asset.name} Daily Close Time & Price`,
-    value: data ? formatAssetValue(data.price, asset) : undefined,
-    changePct: data?.change24h ?? null,
-    lines: [
-      closeLine,
-      ...(data?.prevClose ? [`Previous close: ${formatAssetValue(data.prevClose, asset)}`] : []),
-    ],
+    title: `${asset.name} daily close time`,
+    value: close.value,
+    lines: [close.line, 'Previous close and live price at dailyclose.com'],
   });
 }

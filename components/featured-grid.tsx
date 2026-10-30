@@ -28,6 +28,7 @@ export function FeaturedGrid({ assets }: FeaturedGridProps) {
       mobileCompact={true}
       source={asset.source}
       stale={asset.stale}
+      marketTime={asset.marketTime}
       error={asset.error}
     />
   );

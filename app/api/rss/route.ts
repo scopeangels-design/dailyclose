@@ -75,7 +75,7 @@ export async function GET() {
 
     // Escape XML for plain text fields
     const channelTitle = escapeXml('The Daily Close');
-    const channelDescription = escapeXml('Daily market closes for Bitcoin, S&P 500, Dollar Index, and Gold');
+    const channelDescription = escapeXml('Daily market closes for Bitcoin, SPY (S&P 500 ETF), Dollar Index, and Gold');
     const itemTitle = escapeXml(`Market Close for ${displayDate}`);
     const guid = escapeXml(displayDate);
 
@@ -93,7 +93,7 @@ export async function GET() {
             <td style="padding: 10px; text-align: right; border-bottom: 1px solid #ddd;">${formatChange(btcChange)}</td>
           </tr>
           <tr>
-            <td style="padding: 10px; border-bottom: 1px solid #ddd;"><strong>S&P 500</strong></td>
+            <td style="padding: 10px; border-bottom: 1px solid #ddd;"><strong>SPY (S&P 500 ETF)</strong></td>
             <td style="padding: 10px; text-align: right; border-bottom: 1px solid #ddd;">${formatPrice(spyClose)}</td>
             <td style="padding: 10px; text-align: right; border-bottom: 1px solid #ddd;">${formatChange(spyChange)}</td>
           </tr>

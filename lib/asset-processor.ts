@@ -48,5 +48,6 @@ export function processAssetData(
     isHero,
     source: data.source,
     stale: Date.now() - data.asOf > STALE_AFTER_MS,
+    marketTime: data.marketTime,
   };
 }

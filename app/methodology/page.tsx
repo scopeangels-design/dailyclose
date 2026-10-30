@@ -143,8 +143,16 @@ export default function MethodologyPage() {
             <div className="text-neutral-400 space-y-3 leading-relaxed">
               <p>
                 Crypto prices, previous closes and close history come from Coinbase USD daily candles. Stocks, indexes,
-                futures and the Dollar Index come from public market data feeds. Quotes refresh about once a minute,
-                and backup feeds are used automatically if a primary feed is unavailable.
+                futures and the Dollar Index come from public market data feeds. Prices on the page update in your
+                browser about once a minute, and backup feeds are used automatically if a primary feed is unavailable.
+              </p>
+              <p>
+                The &quot;as of&quot; time under each price is when that price was set, shown in your own time zone. After
+                the US stock market closes, stock and SPY prices are the official 4:00 PM ET regular-session close
+                (after-hours trading is not shown). Free futures quotes for gold, silver, crude oil and the Dollar
+                Index can trail the exchange by around 10 minutes, and their previous close is the prior session&apos;s
+                close as reported by the data feed, which can differ slightly from the official exchange settlement
+                price.
               </p>
               <p>
                 Closing prices can differ slightly between exchanges and data vendors, and official futures settlement

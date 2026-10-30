@@ -46,6 +46,7 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
               mobileCompact={true}
               source={heroAsset.source}
               stale={heroAsset.stale}
+              marketTime={heroAsset.marketTime}
               error={heroAsset.error}
             />
           </div>
@@ -65,6 +66,7 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
                 timeframe={timeframe}
                 source={asset.source}
                 stale={asset.stale}
+                marketTime={asset.marketTime}
                 error={asset.error}
               />
             ))}

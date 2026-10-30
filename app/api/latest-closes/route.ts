@@ -83,7 +83,7 @@ BTC: $${formatPrice(btc?.price)} (${formatPercent(btc?.changePercent)}%) - ${btc
 ETH: $${formatPrice(eth?.price)} (${formatPercent(eth?.changePercent)}%) - ${eth?.sentiment || 'N/A'}
 
 STOCKS STATUS:
-S&P 500 (SPY): $${formatPrice(spy?.price)} (${formatPercent(spy?.changePercent)}%) - ${spy?.sentiment || 'N/A'}
+SPY (S&P 500 ETF): $${formatPrice(spy?.price)} (${formatPercent(spy?.changePercent)}%) - ${spy?.sentiment || 'N/A'}
 
 MACRO:
 Gold: $${formatPrice(gold?.price)} (${formatPercent(gold?.changePercent)}%)

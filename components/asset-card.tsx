@@ -1,8 +1,11 @@
+'use client';
+
 import { Timer } from './timer';
 import { AssetType, Timeframe } from '@/lib/timer';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
-import { SessionTheme, getThemeClasses } from '@/lib/theme';
+import { SessionTheme, getSessionTheme, getThemeClasses } from '@/lib/theme';
 import { ShareButton } from './share-button';
+import { AsOfTime, useLiveQuote } from './live-prices';
 import { ASSET_MAP } from '@/lib/asset-map';
 import { formatAssetValue, formatChangePct } from '@/lib/format';
 import type { QuoteSource } from '@/lib/types';
@@ -10,6 +13,7 @@ import Link from 'next/link';
 
 interface AssetCardProps {
   name: string;
+  // Server-rendered values; replaced by live prices from /api/prices once they arrive
   price: number | null;
   prevClose: number | null;
   marketStatus: SessionTheme;
@@ -22,14 +26,15 @@ interface AssetCardProps {
   mobileCompact?: boolean;
   source?: QuoteSource;
   stale?: boolean;
+  marketTime?: number;
   error?: boolean;
 }
 
 export function AssetCard({
   name,
-  price,
-  prevClose,
-  marketStatus,
+  price: initialPrice,
+  prevClose: initialPrevClose,
+  marketStatus: initialMarketStatus,
   assetType,
   isHero = false,
   slug,
@@ -37,10 +42,20 @@ export function AssetCard({
   hideTimer = false,
   timerFirst = false,
   mobileCompact = false,
-  source,
-  stale = false,
-  error = false,
+  source: initialSource,
+  stale: initialStale = false,
+  marketTime: initialMarketTime,
+  error: initialError = false,
 }: AssetCardProps) {
+  const live = useLiveQuote(slug);
+  const price = live ? live.price : initialPrice;
+  const prevClose = live ? live.prevClose : initialPrevClose;
+  const marketStatus = live ? getSessionTheme(live.price, live.prevClose) : initialMarketStatus;
+  const source = live?.source ?? initialSource;
+  const stale = live ? live.stale : initialStale;
+  const marketTime = live?.marketTime ?? initialMarketTime;
+  const error = initialError && !live;
+
   // Get asset config for display format (e.g., percentage for Treasury)
   const assetConfig = slug ? Object.values(ASSET_MAP).find(a => a.slug === slug) : null;
   const isPercentage = assetConfig?.displayFormat === 'percentage';
@@ -188,9 +203,10 @@ export function AssetCard({
               </div>
             ) : (
               <>
-                <div className="mb-3 text-[42px] font-bold leading-none text-white">
+                <div className="mb-1 text-[42px] font-bold leading-none text-white">
                   {formatPrice(price)}
                 </div>
+                <AsOfTime time={marketTime} className="mb-3 block text-xs text-neutral-500" />
                 <div className="space-y-2 text-sm text-neutral-400">
                   {prevClose !== null ? (
                     <div>{getPrevCloseLabel()}: {formatPrice(prevClose)}</div>
@@ -243,7 +259,8 @@ export function AssetCard({
               </div>
             ) : (
               <>
-                <div className="text-[55px] font-bold mb-[13px] text-white">{formatPrice(price)}</div>
+                <div className="text-[55px] font-bold mb-[5px] text-white">{formatPrice(price)}</div>
+                <AsOfTime time={marketTime} className="mb-[8px] block text-xs text-neutral-500" />
                 {prevClose !== null ? (
                   <div className="text-sm text-neutral-400 mb-[21px]">
                     {getPrevCloseLabel()}: {formatPrice(prevClose)}
@@ -319,7 +336,8 @@ export function AssetCard({
             </div>
           ) : (
             <>
-              <div className="text-[34px] font-bold mb-[8px] text-white">{formatPrice(price)}</div>
+              <div className="text-[34px] font-bold mb-[3px] text-white">{formatPrice(price)}</div>
+              <AsOfTime time={marketTime} className="mb-[5px] block text-xs text-neutral-500" />
               {prevClose !== null ? (
                 <div className="text-xs text-neutral-400">
                   {getPrevCloseLabel()}: {formatPrice(prevClose)}

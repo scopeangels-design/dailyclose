@@ -31,7 +31,8 @@ export const ASSET_MAP: Record<string, AssetMapEntry> = {
   amzn: { symbol: 'AMZN', name: 'Amazon', type: 'stock', slug: 'amazon-daily-close' },
   meta: { symbol: 'META', name: 'Meta', type: 'stock', slug: 'meta-daily-close' },
   // Macro
-  spy: { symbol: 'SPY', name: 'S&P 500', type: 'stock', slug: 'spy-daily-close' },
+  // SPY ETF price (about 1/10 of the S&P 500 index level), so it's labeled as SPY, not "S&P 500".
+  spy: { symbol: 'SPY', name: 'SPY (S&P 500 ETF)', type: 'stock', slug: 'spy-daily-close' },
   dxy: { symbol: 'DX-Y.NYB', name: 'Dollar Index', type: 'forex', slug: 'dxy-daily-close', displayFormat: 'number' },
   gold: { symbol: 'GC=F', name: 'Gold', type: 'commodity', slug: 'gold-daily-close' },
   silver: { symbol: 'SI=F', name: 'Silver', type: 'commodity', slug: 'silver-daily-close' },

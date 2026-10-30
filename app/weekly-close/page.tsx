@@ -7,7 +7,7 @@ import { CloseTimeZones } from '@/components/close-time-zones';
 import { CloseHistoryTable } from '@/components/close-history-table';
 import { AlertAffiliateCard } from '@/components/alert-affiliate-card';
 import { getCloseHistory } from '@/lib/close-history';
-import { formatZoneTime, formatZoneWeekday, getNextCryptoClose } from '@/lib/timer';
+import { getCryptoCloseLocalTimes } from '@/lib/timer';
 import type { Metadata } from 'next';
 
 const baseUrl = 'https://dailyclose.com';
@@ -16,13 +16,7 @@ const baseUrl = 'https://dailyclose.com';
 export const revalidate = 900;
 
 function getWeeklyCloseFacts() {
-  const target = getNextCryptoClose('weekly');
-  return {
-    target,
-    etDay: formatZoneWeekday(target, 'America/New_York'),
-    et: formatZoneTime(target, 'America/New_York'),
-    pt: formatZoneTime(target, 'America/Los_Angeles'),
-  };
+  return getCryptoCloseLocalTimes('weekly');
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -62,7 +56,7 @@ const faqItems = [
   },
   {
     question: 'What time is the weekly close in the UK and Australia?',
-    answer: 'In London the weekly close is 1:00 AM Monday during British Summer Time and midnight (00:00) Monday in winter. In Sydney it is 10:00 AM Monday from April to October and 11:00 AM Monday during Australian daylight time.',
+    answer: 'In London the weekly close is 1:00 AM Monday during British Summer Time and midnight (00:00) Monday in winter. In Sydney it is 10:00 AM Monday from early April to early October and 11:00 AM Monday during Australian daylight time (early October to early April).',
   },
   {
     question: 'When does the weekly candle close on Binance, Coinbase and TradingView?',

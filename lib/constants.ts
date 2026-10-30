@@ -20,7 +20,7 @@ export const ASSET_DESCRIPTIONS: Record<string, string> = {
   META: "Meta Platforms drives the social internet. Its heavy investment in the Metaverse aligns it closely with Web3 and VR trends.",
 
   // MACRO
-  SPY: "The S&P 500 is the global benchmark for risk. If this index is red, it is historically difficult for Bitcoin and other speculative assets to hold their gains.",
+  SPY: "SPY is the most widely traded ETF tracking the S&P 500, the global benchmark for risk. This page shows the SPY ETF price, which is roughly one tenth of the S&P 500 index level. If the S&P 500 is red, it is historically difficult for Bitcoin and other speculative assets to hold their gains.",
   'DX-Y.NYB': "The Dollar Index (DXY) measures the strength of the USD against a basket of currencies. A rising DXY usually applies downward pressure on crypto and stocks.",
   'GC=F': "Gold is the traditional safe-haven asset. Compare the Gold daily close against Bitcoin to track the 'Hard Money' narrative and market fear levels.",
   'SI=F': "Silver is the volatile sibling of Gold. It tracks industrial demand and monetary inflation, often moving faster and harder than Gold.",

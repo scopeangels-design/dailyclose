@@ -7,7 +7,7 @@ import { CloseTimeZones } from '@/components/close-time-zones';
 import { CloseHistoryTable } from '@/components/close-history-table';
 import { AlertAffiliateCard } from '@/components/alert-affiliate-card';
 import { getCloseHistory, getYearlyCloses, type CloseRow } from '@/lib/close-history';
-import { formatZoneTime, getNextCryptoClose } from '@/lib/timer';
+import { getCryptoCloseLocalTimes } from '@/lib/timer';
 import type { Metadata } from 'next';
 
 const baseUrl = 'https://dailyclose.com';
@@ -16,17 +16,12 @@ const baseUrl = 'https://dailyclose.com';
 export const revalidate = 900;
 
 function getMonthlyCloseFacts() {
-  const target = getNextCryptoClose('monthly');
-  return {
-    target,
-    et: formatZoneTime(target, 'America/New_York'),
-    pt: formatZoneTime(target, 'America/Los_Angeles'),
-  };
+  return getCryptoCloseLocalTimes('monthly');
 }
 
 export async function generateMetadata(): Promise<Metadata> {
   const { et, pt } = getMonthlyCloseFacts();
-  const title = `Bitcoin Monthly Close Time: 00:00 UTC (${et} ET) & Close History | DailyClose`;
+  const title = `Bitcoin Monthly Close Time: 00:00 UTC (${et} ET) | DailyClose`;
   const description = `Bitcoin's monthly candle closes at 00:00 UTC on the 1st: ${et} ET (${pt} PT) on the last day of the month. Live monthly, quarterly and yearly close countdowns plus BTC close history.`;
 
   return {

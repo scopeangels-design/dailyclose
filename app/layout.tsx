@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { GoogleAnalytics } from '@next/third-parties/google';
 import { AnalyticsTracker } from '@/components/analytics-tracker';
-import { Clarity } from '@/components/clarity';
+import { LivePricesProvider } from '@/components/live-prices';
 import "./globals.css";
 
 const geistSans = Geist({
@@ -65,14 +65,15 @@ export default function RootLayout({
         <link rel="alternate" type="application/rss+xml" href={`${baseUrl}/api/rss`} title="Daily Close RSS" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: sanitizeJsonLd(organizationJsonLd) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: sanitizeJsonLd(websiteJsonLd) }} />
+        {/* Set here rather than in metadata: pages that define their own `twitter` metadata would drop it. */}
+        <meta name="twitter:site" content="@TheDailyClose" />
       </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-[#0a0a0a]`}
       >
-        {children}
+        <LivePricesProvider>{children}</LivePricesProvider>
         <GoogleAnalytics gaId="G-8SD53LV39V" />
         <AnalyticsTracker />
-        <Clarity />
       </body>
     </html>
   );

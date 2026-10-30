@@ -1,11 +1,13 @@
 import { AssetType } from '@/lib/timer';
 import { SessionTheme } from '@/lib/theme';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { LiveStatusDescription, LiveValue } from './live-value';
 import Link from 'next/link';
 
 interface MarketAnalysisProps {
   assetName: string;
   assetType: AssetType;
+  slug: string;
   currentPriceText: string;
   prevCloseText: string;
   marketStatus: SessionTheme;
@@ -14,27 +16,19 @@ interface MarketAnalysisProps {
 export function MarketAnalysis({
   assetName,
   assetType,
+  slug,
   currentPriceText,
   prevCloseText,
   marketStatus,
 }: MarketAnalysisProps) {
-  const getStatusDescription = () => {
-    switch (marketStatus) {
-      case 'bullish':
-        return 'The current price is above the previous daily close by more than 0.1%.';
-      case 'bearish':
-        return 'The current price is below the previous daily close by more than 0.1%.';
-      case 'flat':
-        return 'The current price is within 0.1% of the previous daily close.';
-    }
-  };
-
   return (
     <div className="mt-8 space-y-6">
       <div className="prose prose-invert max-w-none">
         <p className="text-neutral-400 leading-relaxed">
-          {assetName} is currently trading at {currentPriceText}. The previous daily close shown on this
-          page is {prevCloseText}. {getStatusDescription()} The session state is determined by comparing the
+          {assetName} is currently trading at <LiveValue slug={slug} field="price" initialText={currentPriceText} />.
+          The previous daily close shown on this page is{' '}
+          <LiveValue slug={slug} field="prevClose" initialText={prevCloseText} />.{' '}
+          <LiveStatusDescription slug={slug} initialStatus={marketStatus} /> The session state is determined by comparing the
           current price to the previous close. A bullish session indicates the price is above the previous
           close, a bearish session indicates it is below, and a flat session indicates minimal change within 0.1%.
           See our{' '}

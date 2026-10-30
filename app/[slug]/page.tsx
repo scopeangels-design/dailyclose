@@ -8,7 +8,7 @@ import { CloseHistoryTable } from '@/components/close-history-table';
 import { AlertAffiliateCard } from '@/components/alert-affiliate-card';
 import { getAssetData, ASSET_MAP, getAssetFromSlug } from '@/lib/data';
 import { getCloseHistory } from '@/lib/close-history';
-import { formatZoneTime, getNextCryptoClose } from '@/lib/timer';
+import { getCryptoCloseLocalTimes } from '@/lib/timer';
 import { formatAssetValue } from '@/lib/format';
 import { getSessionTheme } from '@/lib/theme';
 import { Logo } from '@/components/logo';
@@ -59,12 +59,7 @@ function formatValue(assetKey: string, value: number | null): string {
 
 // The crypto daily close in US time zones, e.g. { et: '8 PM', pt: '5 PM' } (changes with daylight saving time).
 function getCryptoCloseTimes() {
-  const target = getNextCryptoClose('daily');
-  return {
-    target,
-    et: formatZoneTime(target, 'America/New_York'),
-    pt: formatZoneTime(target, 'America/Los_Angeles'),
-  };
+  return getCryptoCloseLocalTimes('daily');
 }
 
 function getAssetGroup(assetKey: string, assetType: AssetType) {
@@ -202,7 +197,7 @@ export async function generateMetadata({ params }: SlugPageProps): Promise<Metad
   const formattedPrice = formatValue(assetName, data?.price ?? null);
   const canonicalUrl = `${baseUrl}/${assetInfo.slug}`;
   const title = assetInfo.type === 'crypto'
-    ? `${assetInfo.name} Daily Close Time: 00:00 UTC (${getCryptoCloseTimes().et} ET) & Close History | DailyClose`
+    ? `${assetInfo.name} Daily Close Time: 00:00 UTC (${getCryptoCloseTimes().et} ET) | DailyClose`
     : `${assetInfo.name} Daily Close Price & Market Close | DailyClose`;
   const description = getMetadataDescription(assetName, data?.prevClose ?? null);
 
@@ -374,6 +369,7 @@ export default async function SlugPage({ params }: SlugPageProps) {
               slug={assetInfo.slug}
               timerFirst={true}
               source={data?.source}
+              marketTime={data?.marketTime}
               error={!data}
             />
           </section>
@@ -405,6 +401,7 @@ export default async function SlugPage({ params }: SlugPageProps) {
           <MarketAnalysis
             assetName={assetInfo.name}
             assetType={assetInfo.type}
+            slug={assetInfo.slug}
             currentPriceText={formatValue(assetName, data?.price ?? null)}
             prevCloseText={formatValue(assetName, prevClose)}
             marketStatus={sessionTheme}

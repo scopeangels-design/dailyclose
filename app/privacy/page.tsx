@@ -58,9 +58,7 @@ export default function PrivacyPage() {
               helps improve the site and prioritize useful market reference pages.
             </p>
             <p className="text-neutral-400 leading-relaxed mt-3">
-              DailyClose may also use Microsoft Clarity, which records how visitors scroll and click (heatmaps and
-              session replays) to find layout and usability problems. Clarity masks sensitive text by default.
-              These tools use cookies or similar technologies; you can block them in your browser settings.
+              Google Analytics uses cookies or similar technologies; you can block them in your browser settings.
             </p>
           </section>
 
