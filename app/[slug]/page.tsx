@@ -160,7 +160,7 @@ function buildFaqItems(assetKey: string): FaqItem[] {
     },
     {
       question: 'Where does DailyClose get the previous close?',
-      answer: 'Prices and previous closes come from public market data feeds and are refreshed about every minute. See the DailyClose methodology for sources and caveats.',
+      answer: 'Prices and previous closes come from public market data feeds and are refreshed every few minutes. See the DailyClose methodology for sources and caveats.',
     },
   ];
 }

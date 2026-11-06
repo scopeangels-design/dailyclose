@@ -144,7 +144,7 @@ export default function MethodologyPage() {
               <p>
                 Crypto prices, previous closes and close history come from Coinbase USD daily candles. Stocks, indexes,
                 futures and the Dollar Index come from public market data feeds. Prices on the page update in your
-                browser about once a minute. If Coinbase is unavailable, crypto prices switch to a second feed
+                browser every few minutes. If Coinbase is unavailable, crypto prices switch to a second feed
                 automatically.
               </p>
               <p>
