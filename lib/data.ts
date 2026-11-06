@@ -101,17 +101,21 @@ async function fetchQuote(symbol: string, isCrypto: boolean): Promise<QuoteData>
 }
 
 /**
- * Cached quote (refreshed at most once a minute). Outside a page render, unstable_cache returns a stale
- * entry immediately and refreshes in the background, so callers that need a fresh price (the live price
- * endpoint) pass maxAgeMs to fetch directly when the cached quote is older than that.
+ * Cached quote (refreshed at most every 15 minutes). Every refresh is a data-cache write that Vercel bills
+ * as an ISR write, and pages that read quotes inherit this interval, so a short value here multiplies writes
+ * across every asset and page. Outside a page render, unstable_cache returns a stale entry immediately and
+ * refreshes in the background. maxAgeMs forces a direct upstream fetch when the cached quote is older than
+ * that; avoid it on frequently hit routes.
  */
+export const QUOTE_CACHE_SECONDS = 900;
+
 export async function getQuote(symbol: string, isCrypto: boolean = false, maxAgeMs?: number): Promise<QuoteData | null> {
   let cached: QuoteData | null = null;
   try {
     cached = await unstable_cache(
       () => fetchQuote(symbol, isCrypto),
       ['quote-v4', symbol],
-      { revalidate: 60, tags: ['asset-data', symbol] }
+      { revalidate: QUOTE_CACHE_SECONDS, tags: ['asset-data', symbol] }
     )();
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);

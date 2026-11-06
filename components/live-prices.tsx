@@ -3,9 +3,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { LivePriceQuote } from '@/app/api/prices/route';
 
-const POLL_INTERVAL_MS = 60_000;
-// A quote fetched longer ago than this means every source failed; cards show a delayed-data note.
-const STALE_AFTER_MS = 15 * 60_000;
+const POLL_INTERVAL_MS = 5 * 60_000;
+// Quotes are cached up to 15 minutes server-side plus 5 minutes at the CDN, so a quote older than this
+// means every source failed; cards show a delayed-data note.
+const STALE_AFTER_MS = 30 * 60_000;
 
 export interface LiveQuote extends LivePriceQuote {
   stale: boolean;
@@ -20,7 +21,7 @@ const LivePricesContext = createContext<LivePricesContextValue | null>(null);
 
 /**
  * Keeps prices current in the browser. Pages are cached HTML that can be hours old for the first visitor
- * after a quiet period, so price components fetch /api/prices on mount and then every minute while visible.
+ * after a quiet period, so price components fetch /api/prices on mount and then every 5 minutes while visible.
  * Polling only runs while at least one price component is on the page.
  */
 export function LivePricesProvider({ children }: { children: React.ReactNode }) {
