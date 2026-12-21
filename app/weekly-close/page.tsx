@@ -2,11 +2,13 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Footer } from '@/components/footer';
 import { Logo } from '@/components/logo';
-import { WeeklyCloseTimer } from '@/components/weekly-close-timer';
+import { OtherMarketWeeklyCloses } from '@/components/weekly-close-timer';
+import { WeeklyCloseHero } from '@/components/weekly-close-hero';
 import { CloseTimeZones } from '@/components/close-time-zones';
 import { CloseHistoryTable } from '@/components/close-history-table';
 import { AlertAffiliateCard } from '@/components/alert-affiliate-card';
-import { getCloseHistory } from '@/lib/close-history';
+import { getCloseHistory, getPeriodCloses } from '@/lib/close-history';
+import { ASSET_MAP, getQuote } from '@/lib/data';
 import { getCryptoCloseLocalTimes } from '@/lib/timer';
 import type { Metadata } from 'next';
 
@@ -78,7 +80,11 @@ function sanitizeJsonLd(obj: object): string {
 
 export default async function WeeklyClosePage() {
   const { target, etDay, et, pt } = getWeeklyCloseFacts();
-  const history = await getCloseHistory('BTC-USD');
+  const [history, periodCloses, btc] = await Promise.all([
+    getCloseHistory('BTC-USD'),
+    getPeriodCloses(ASSET_MAP.bitcoin),
+    getQuote('BTC-USD', true),
+  ]);
 
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
@@ -123,8 +129,8 @@ export default async function WeeklyClosePage() {
         dangerouslySetInnerHTML={{ __html: sanitizeJsonLd(faqJsonLd) }}
       />
 
-      <header data-track-section="header" className="relative z-10 w-full bg-black border-b border-neutral-800 h-20 md:h-24">
-        <div className="max-w-7xl mx-auto px-6 h-full flex items-center justify-between">
+      <header data-track-section="header" className="relative z-10 w-full bg-black border-b border-neutral-800 h-16 md:h-24">
+        <div className="max-w-7xl mx-auto px-4 md:px-6 h-full flex items-center justify-between">
           <Logo />
           <Button asChild variant="default">
             <Link href="https://t.me/DailyCloseBot" data-track="telegram_click" target="_blank" rel="noopener noreferrer">
@@ -134,8 +140,8 @@ export default async function WeeklyClosePage() {
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-8 max-w-4xl">
-        <nav className="text-sm text-neutral-500 mb-6" aria-label="Breadcrumb" data-track-section="breadcrumb">
+      <main className="container mx-auto px-4 py-4 md:py-8 max-w-4xl">
+        <nav className="text-sm text-neutral-500 mb-3 md:mb-6" aria-label="Breadcrumb" data-track-section="breadcrumb">
           <ol className="flex flex-wrap items-center gap-2">
             <li>
               <Link href="/" className="hover:text-white transition-colors">
@@ -147,33 +153,40 @@ export default async function WeeklyClosePage() {
           </ol>
         </nav>
 
-        <h1 className="text-4xl md:text-5xl font-bold mb-6 text-white">
+        <h1 className="text-3xl md:text-5xl font-bold mb-2 md:mb-4 text-white">
           Bitcoin Weekly Close Time
         </h1>
 
-        <div className="rounded-lg border border-blue-500/30 bg-blue-500/10 p-5 mb-6">
-          <p className="text-lg md:text-xl leading-relaxed text-white">
-            The Bitcoin weekly close is at <strong>00:00 UTC on Monday</strong>, which is{' '}
-            <strong>{etDay} {et} ET</strong> ({pt} PT).
-          </p>
-          <p className="mt-2 text-neutral-300 leading-relaxed">
+        <p className="text-base md:text-xl leading-snug text-neutral-200 mb-4 md:mb-6">
+          The Bitcoin weekly close is at <strong className="text-white">00:00 UTC on Monday</strong>, which is{' '}
+          <strong className="text-white">{etDay} {et} ET</strong> ({pt} PT).
+        </p>
+
+        <WeeklyCloseHero
+          initialPrice={btc?.price ?? null}
+          initialMarketTime={btc?.marketTime ?? null}
+          periodCloses={periodCloses}
+          fallbackCloseText={`${etDay} ${et} ET`}
+        />
+
+        <div className="text-neutral-400 leading-relaxed space-y-3 mb-8">
+          <p>
             That is when the weekly candle closes on Coinbase, Binance and TradingView crypto charts. It is the same for
             Ethereum, Solana, XRP and every other crypto asset.
           </p>
+          <p>
+            The weekly close is the price reference traders use when one market week ends and the next begins. Crypto
+            uses the end of the UTC week, while stocks and futures close the week on Friday.
+          </p>
         </div>
-
-        <p className="text-neutral-400 text-lg leading-relaxed mb-8">
-          The weekly close is the price reference traders use when one market week ends and the next begins. Crypto
-          uses the end of the UTC week, while stocks and futures close the week on Friday.
-        </p>
-
-        <WeeklyCloseTimer />
 
         <CloseTimeZones
           kind="weekly"
           initialTargetIso={target.toISOString()}
           title="Next weekly close in your time zone"
         />
+
+        <OtherMarketWeeklyCloses />
 
         <AlertAffiliateCard
           placement="weekly-close"

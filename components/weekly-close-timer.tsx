@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { formatTargetTime, getCountdown, type AssetType } from '@/lib/timer';
-import { CryptoCloseCountdown } from './crypto-close-countdown';
 
 const OTHER_MARKETS: { label: string; assetType: AssetType; description: string }[] = [
   { label: 'Stocks (NYSE)', assetType: 'stock', description: 'Last regular-session close of the week, holiday aware' },
   { label: 'Futures & FX', assetType: 'commodity', description: 'Friday 5 PM ET session close (gold, oil, DXY)' },
 ];
 
-function OtherMarketWeeklyCloses() {
+/** Next weekly close for stocks and futures, which end the week on Friday rather than Sunday UTC. */
+export function OtherMarketWeeklyCloses() {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -18,7 +18,11 @@ function OtherMarketWeeklyCloses() {
   }, []);
 
   return (
-    <div className="mt-6 grid gap-3 md:grid-cols-2">
+    <section className="mb-8" aria-labelledby="other-weekly-closes">
+      <h2 id="other-weekly-closes" className="text-xl md:text-2xl font-bold text-white mb-3">
+        Stocks and futures weekly close
+      </h2>
+      <div className="grid gap-3 md:grid-cols-2">
       {OTHER_MARKETS.map((market) => {
         const countdown = mounted ? getCountdown(market.assetType, 'weekly') : null;
         return (
@@ -31,18 +35,7 @@ function OtherMarketWeeklyCloses() {
           </div>
         );
       })}
-    </div>
-  );
-}
-
-export function WeeklyCloseTimer() {
-  return (
-    <CryptoCloseCountdown
-      kind="weekly"
-      title="Next Bitcoin & Crypto Weekly Close"
-      description="The crypto weekly candle closes at 00:00 UTC on Monday, the end of Sunday in UTC."
-    >
-      <OtherMarketWeeklyCloses />
-    </CryptoCloseCountdown>
+      </div>
+    </section>
   );
 }
