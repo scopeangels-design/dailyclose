@@ -167,6 +167,7 @@ export default async function WeeklyClosePage() {
           initialMarketTime={btc?.marketTime ?? null}
           periodCloses={periodCloses}
           fallbackCloseText={`${etDay} ${et} ET`}
+          nextCloseIso={target.toISOString()}
         />
 
         <div className="text-neutral-400 leading-relaxed space-y-3 mb-8">

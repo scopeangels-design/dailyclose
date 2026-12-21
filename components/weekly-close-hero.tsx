@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { CalendarPlus } from 'lucide-react';
 import { getNextCryptoClose } from '@/lib/timer';
 import { addDays, periodKey, previousPeriodKey, tradingDate, type PeriodCloses } from '@/lib/period-close';
 import { formatAssetValue, formatChangePct } from '@/lib/format';
 import { getSessionTheme, getThemeClasses } from '@/lib/theme';
+import { googleCalendarUrl } from '@/lib/calendar';
 import { useLiveQuote } from './live-prices';
 
 const BTC_SLUG = 'bitcoin-daily-close';
@@ -16,6 +18,8 @@ interface WeeklyCloseHeroProps {
   periodCloses: PeriodCloses | null;
   // Shown until the browser knows the visitor's time zone, e.g. "Sunday 7 PM ET"
   fallbackCloseText: string;
+  // Server-computed next close, for the calendar link before the countdown starts
+  nextCloseIso: string;
 }
 
 function countdownParts(ms: number) {
@@ -33,7 +37,13 @@ function formatLocalClose(date: Date): string {
 }
 
 /** Above-the-fold answer for the weekly close: countdown, local time, last week's close and this week so far. */
-export function WeeklyCloseHero({ initialPrice, initialMarketTime, periodCloses, fallbackCloseText }: WeeklyCloseHeroProps) {
+export function WeeklyCloseHero({
+  initialPrice,
+  initialMarketTime,
+  periodCloses,
+  fallbackCloseText,
+  nextCloseIso,
+}: WeeklyCloseHeroProps) {
   const live = useLiveQuote(BTC_SLUG);
   const price = live?.price ?? initialPrice;
   const marketTime = live?.marketTime ?? initialMarketTime;
@@ -120,6 +130,29 @@ export function WeeklyCloseHero({ initialPrice, initialMarketTime, periodCloses,
           close. The weekly candle is still open, so this week&apos;s result is only decided at the close.
         </p>
       )}
+
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-neutral-800 pt-4">
+        <span className="w-full text-sm text-neutral-300 sm:w-auto sm:mr-1">Get reminded every week:</span>
+        <a
+          href="/weekly-close/calendar.ics"
+          data-track="add_to_calendar"
+          data-track-item="ics"
+          className="inline-flex items-center gap-1.5 rounded-md bg-white px-3 py-2 text-sm font-semibold text-black hover:bg-neutral-200"
+        >
+          <CalendarPlus size={16} aria-hidden="true" />
+          Add to calendar
+        </a>
+        <a
+          href={googleCalendarUrl(target ?? new Date(nextCloseIso))}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-track="add_to_calendar"
+          data-track-item="google"
+          className="inline-flex items-center rounded-md border border-neutral-700 px-3 py-2 text-sm font-semibold text-white hover:bg-white/5"
+        >
+          Google Calendar
+        </a>
+      </div>
     </section>
   );
 }
