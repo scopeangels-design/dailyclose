@@ -10,8 +10,9 @@ interface ShareButtonProps {
   name: string;
   slug: string;
   price: number;
-  prevClose: number | null;
-  sessionLabel: 'BULLISH SESSION' | 'BEARISH SESSION' | 'FLAT';
+  // The close the change is measured against, and how to name it, e.g. "last week's close"
+  reference: number | null;
+  referencePhrase: string;
   sessionPct: number | null;
 }
 
@@ -19,8 +20,8 @@ export function ShareButton({
   name,
   slug,
   price,
-  prevClose,
-  sessionLabel,
+  reference,
+  referencePhrase,
   sessionPct,
 }: ShareButtonProps) {
   const [showToast, setShowToast] = useState(false);
@@ -38,12 +39,14 @@ export function ShareButton({
     e.stopPropagation(); // Prevent triggering parent Link
     e.preventDefault();
     
-    const sessionPctFormatted = formatPercent(sessionPct);
     const priceFormatted = formatPrice(price);
-    const prevCloseFormatted = prevClose !== null ? ` Previous close: ${formatPrice(prevClose)}.` : '';
     const url = `https://dailyclose.com/${slug}`;
-    
-    const shareText = `${name} Daily Close: ${priceFormatted} (${sessionPctFormatted}% vs prev close, ${sessionLabel}).${prevCloseFormatted} Track daily close context: ${url}`;
+    const comparison =
+      reference !== null && sessionPct !== null
+        ? ` (${formatPercent(sessionPct)}% vs ${referencePhrase}, ${formatPrice(reference)})`
+        : '';
+
+    const shareText = `${name}: ${priceFormatted}${comparison}. Track the close: ${url}`;
 
     try {
       // Try Web Share API first (mobile)

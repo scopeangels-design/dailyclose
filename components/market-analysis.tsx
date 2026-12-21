@@ -28,10 +28,9 @@ export function MarketAnalysis({
           {assetName} is currently trading at <LiveValue slug={slug} field="price" initialText={currentPriceText} />.
           The previous daily close shown on this page is{' '}
           <LiveValue slug={slug} field="prevClose" initialText={prevCloseText} />.{' '}
-          <LiveStatusDescription slug={slug} initialStatus={marketStatus} /> The session state is determined by comparing the
-          current price to the previous close. A bullish session indicates the price is above the previous
-          close, a bearish session indicates it is below, and a flat session indicates minimal change within 0.1%.
-          See our{' '}
+          <LiveStatusDescription slug={slug} initialStatus={marketStatus} /> The label on the card simply compares the
+          current price with the previous close: above, below, or near (within 0.1%). It describes where the price
+          is right now, not where it will close. See our{' '}
           <Link href="/methodology" className="text-blue-400 hover:text-blue-300 underline">
             methodology
           </Link>{' '}
@@ -53,7 +52,7 @@ export function MarketAnalysis({
                 </p>
                 <p>
                   The previous close shown on DailyClose is the close of the last completed UTC daily candle. The
-                  current session state compares the current price to that close.
+                  above / below label compares the current price to that close.
                 </p>
                 <p>
                   Market structure in cryptocurrency follows a continuous 24-hour cycle. This differs from traditional
@@ -68,7 +67,7 @@ export function MarketAnalysis({
                 </p>
                 <p>
                   Daily close timing can depend on the asset, exchange, session, and data convention. The previous
-                  close is used as the reference point for determining the current session state.
+                  close is the reference point for the above / below label.
                 </p>
                 <p>
                   After-hours prices can differ from the regular-session close. Weekend and holiday calendars can also
@@ -80,29 +79,26 @@ export function MarketAnalysis({
         </AccordionItem>
 
         <AccordionItem value="session-states">
-          <AccordionTrigger className="text-white">Session State Definitions</AccordionTrigger>
+          <AccordionTrigger className="text-white">What the above / below labels mean</AccordionTrigger>
           <AccordionContent>
             <div className="text-neutral-400 space-y-3">
               <div>
-                <p className="font-semibold text-white mb-1">Bullish Session</p>
+                <p className="font-semibold text-white mb-1">Above the previous close (green)</p>
                 <p>
-                  The current price is more than 0.1% above the previous daily close. This indicates upward price
-                  movement relative to the previous close.
+                  The current price is more than 0.1% above the previous daily close. The candle is still open, so
+                  this can change before the close.
                 </p>
               </div>
               <div>
-                <p className="font-semibold text-white mb-1">Bearish Session</p>
+                <p className="font-semibold text-white mb-1">Below the previous close (red)</p>
                 <p>
-                  The current price is more than 0.1% below the previous daily close. This indicates downward price
-                  movement relative to the previous close.
+                  The current price is more than 0.1% below the previous daily close. The candle is still open, so
+                  this can change before the close.
                 </p>
               </div>
               <div>
-                <p className="font-semibold text-white mb-1">Flat Session</p>
-                <p>
-                  The current price is within 0.1% of the previous daily close. This indicates minimal price change
-                  relative to the previous close.
-                </p>
+                <p className="font-semibold text-white mb-1">Near the previous close (grey)</p>
+                <p>The current price is within 0.1% of the previous daily close.</p>
               </div>
             </div>
           </AccordionContent>

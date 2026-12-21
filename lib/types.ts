@@ -1,5 +1,6 @@
 import type { AssetType } from './timer';
 import type { AssetMapEntry } from './asset-map';
+import type { PeriodCloses } from './period-close';
 
 export type QuoteSource = 'coinbase' | 'yahoo';
 
@@ -29,6 +30,8 @@ export interface AssetData {
   stale?: boolean;
   marketTime?: number;
   error?: boolean;
+  // Weekly/monthly reference closes, loaded only for cards that offer the timeframe toggle
+  periodCloses?: PeriodCloses | null;
 }
 
 // Asset result from API fetch

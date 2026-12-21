@@ -1,4 +1,7 @@
 import { unstable_cache } from 'next/cache';
+import { formatInTimeZone } from 'date-fns-tz';
+import type { AssetMapEntry } from './asset-map';
+import { periodKey, toPeriodCloses, type PeriodCloses } from './period-close';
 
 export interface CloseRow {
   // UTC candle day, 'yyyy-MM-dd'. For weekly/monthly/yearly rows this is the last day of the period.
@@ -111,6 +114,62 @@ export async function getYearlyCloses(symbol: string, firstYear: number): Promis
     })();
   } catch (error) {
     console.error(`Yearly closes for ${symbol} failed:`, error instanceof Error ? error.message : error);
+    return null;
+  }
+}
+
+// Yahoo daily bars, dated by trading day in the exchange's time zone (09:30 ET for NYSE, 00:00 ET for
+// futures). About 3 months, which always includes the previous week and the previous month.
+async function loadYahooPeriodCloses(symbol: string): Promise<PeriodCloses> {
+  const res = await fetch(
+    `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=3mo&interval=1d`,
+    { cache: 'no-store', signal: AbortSignal.timeout(8000), headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' } }
+  );
+  if (!res.ok) {
+    throw new Error(`Yahoo daily bars ${symbol} HTTP ${res.status}`);
+  }
+  const data = (await res.json()) as {
+    chart?: {
+      result?: {
+        meta?: { exchangeTimezoneName?: string };
+        timestamp?: number[];
+        indicators?: { quote?: { close?: (number | null)[] }[] };
+      }[];
+    };
+  };
+  const result = data.chart?.result?.[0];
+  const timeZone = result?.meta?.exchangeTimezoneName ?? 'America/New_York';
+  const closes = result?.indicators?.quote?.[0]?.close ?? [];
+  const daily = (result?.timestamp ?? [])
+    .map((time, i) => ({ date: formatInTimeZone(time * 1000, timeZone, 'yyyy-MM-dd'), close: closes[i] }))
+    .filter((bar): bar is { date: string; close: number } => typeof bar.close === 'number' && bar.close > 0);
+  if (daily.length < 2) {
+    throw new Error(`Yahoo returned no daily bars for ${symbol}`);
+  }
+  return toPeriodCloses(daily);
+}
+
+/**
+ * Weekly and monthly closes for the homepage Weekly/Monthly toggle. Crypto uses the Coinbase UTC candle
+ * history (shared cache with the asset pages); everything else uses Yahoo daily bars, cached for an hour.
+ */
+export async function getPeriodCloses(asset: AssetMapEntry): Promise<PeriodCloses | null> {
+  if (asset.type === 'crypto') {
+    const history = await getCloseHistory(asset.symbol);
+    if (!history) return null;
+    // History rows are dated by the period's last day, newest first.
+    const toPeriods = (rows: CloseRow[], timeframe: 'weekly' | 'monthly') =>
+      rows.map((row) => ({ period: periodKey(row.date, timeframe), close: row.close }));
+    return { weekly: toPeriods(history.weekly, 'weekly'), monthly: toPeriods(history.monthly, 'monthly') };
+  }
+
+  try {
+    return await unstable_cache(() => loadYahooPeriodCloses(asset.symbol), ['period-closes-v1', asset.symbol], {
+      revalidate: 3600,
+      tags: ['close-history', asset.symbol],
+    })();
+  } catch (error) {
+    console.error(`Period closes for ${asset.symbol} failed:`, error instanceof Error ? error.message : error);
     return null;
   }
 }

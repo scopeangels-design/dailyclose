@@ -363,7 +363,6 @@ export default async function SlugPage({ params }: SlugPageProps) {
               name={assetInfo.name}
               price={data?.price ?? null}
               prevClose={prevClose}
-              marketStatus={sessionTheme}
               assetType={assetInfo.type}
               isHero={true}
               slug={assetInfo.slug}
@@ -470,7 +469,7 @@ export default async function SlugPage({ params }: SlugPageProps) {
                 <SeoSection id="dailyclose-methodology" title="How DailyClose calculates this page">
                   <p>
                     Prices and closes on this page come from Coinbase {symbol}-USD daily candles. The previous close is
-                    the close of the last completed UTC day, and the session state compares the current price with it.
+                    the close of the last completed UTC day, and the above / below label compares the current price with it.
                   </p>
                   <p>
                     The <Link href="/methodology" className="text-blue-400 hover:text-blue-300 underline">DailyClose methodology</Link>{' '}
@@ -503,8 +502,8 @@ export default async function SlugPage({ params }: SlugPageProps) {
 
                 <SeoSection id="dailyclose-methodology" title="How DailyClose calculates this page">
                   <p>
-                    DailyClose compares current price with the previous close to label the current session as
-                    bullish, bearish, or flat. See the{' '}
+                    DailyClose compares the current price with the previous close and labels it above, below, or near
+                    that close. See the{' '}
                     <Link href="/methodology" className="text-blue-400 hover:text-blue-300 underline">methodology</Link>{' '}
                     for data sources and caveats.
                   </p>

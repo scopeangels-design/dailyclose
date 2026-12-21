@@ -17,12 +17,12 @@ export function LiveValue({ slug, field, initialText }: { slug: string; field: '
 }
 
 const STATUS_DESCRIPTIONS: Record<SessionTheme, string> = {
-  bullish: 'The current price is above the previous daily close by more than 0.1%.',
-  bearish: 'The current price is below the previous daily close by more than 0.1%.',
+  bullish: 'The current price is more than 0.1% above the previous daily close. The candle is still open.',
+  bearish: 'The current price is more than 0.1% below the previous daily close. The candle is still open.',
   flat: 'The current price is within 0.1% of the previous daily close.',
 };
 
-/** Session-state sentence that follows the live price. */
+/** Above / below / near sentence that follows the live price. */
 export function LiveStatusDescription({ slug, initialStatus }: { slug: string; initialStatus: SessionTheme }) {
   const live = useLiveQuote(slug);
   const status = live ? getSessionTheme(live.price, live.prevClose) : initialStatus;

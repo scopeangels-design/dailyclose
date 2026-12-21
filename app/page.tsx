@@ -8,6 +8,7 @@ import { NewsTicker } from '@/components/news-ticker';
 import { SocialFeed } from '@/components/social-feed';
 import { AlertAffiliateCard } from '@/components/alert-affiliate-card';
 import { processAssetData } from '@/lib/asset-processor';
+import { getPeriodCloses } from '@/lib/close-history';
 import type { AssetResult } from '@/lib/types';
 import Link from 'next/link';
 import type { Metadata } from 'next';
@@ -58,11 +59,18 @@ export default async function Home() {
     };
   });
 
-  const assetResults = await Promise.all(assetDataPromises);
+  // Weekly/monthly reference closes for the featured cards' timeframe toggle
+  const [assetResults, featuredPeriodCloses] = await Promise.all([
+    Promise.all(assetDataPromises),
+    Promise.all(featuredAssets.map((key) => getPeriodCloses(ASSET_MAP[key]))),
+  ]);
 
   // Process featured assets (Big 4) - all as hero cards with timers
   const featuredData = featuredAssets
-    .map(key => processAssetData(assetResults, key, { isHero: false }))
+    .map((key, i) => {
+      const asset = processAssetData(assetResults, key, { isHero: false });
+      return asset && { ...asset, periodCloses: featuredPeriodCloses[i] };
+    })
     .filter((asset): asset is NonNullable<typeof asset> => asset !== null);
 
   // Organize assets by category

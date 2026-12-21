@@ -3,12 +3,13 @@
 import { Timer } from './timer';
 import { AssetType, Timeframe } from '@/lib/timer';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
-import { SessionTheme, getSessionTheme, getThemeClasses } from '@/lib/theme';
+import { getSessionTheme, getThemeClasses } from '@/lib/theme';
 import { ShareButton } from './share-button';
 import { AsOfTime, useLiveQuote } from './live-prices';
 import { ASSET_MAP } from '@/lib/asset-map';
 import { formatAssetValue, formatChangePct } from '@/lib/format';
 import type { QuoteSource } from '@/lib/types';
+import { findPreviousPeriodClose, type PeriodCloses } from '@/lib/period-close';
 import Link from 'next/link';
 
 interface AssetCardProps {
@@ -16,7 +17,6 @@ interface AssetCardProps {
   // Server-rendered values; replaced by live prices from /api/prices once they arrive
   price: number | null;
   prevClose: number | null;
-  marketStatus: SessionTheme;
   assetType: AssetType;
   isHero?: boolean;
   slug?: string;
@@ -28,13 +28,21 @@ interface AssetCardProps {
   stale?: boolean;
   marketTime?: number;
   error?: boolean;
+  // Weekly/monthly reference closes; without them a weekly or monthly card shows the reference as unavailable
+  periodCloses?: PeriodCloses | null;
 }
+
+// How each timeframe's reference close is named on the card
+const REFERENCE_TEXT: Record<Timeframe, { phrase: string; versus: string; label: string }> = {
+  daily: { phrase: 'the previous close', versus: 'vs prev close', label: 'Previous close' },
+  weekly: { phrase: "last week's close", versus: "vs last week's close", label: "Last week's close" },
+  monthly: { phrase: "last month's close", versus: "vs last month's close", label: "Last month's close" },
+};
 
 export function AssetCard({
   name,
   price: initialPrice,
   prevClose: initialPrevClose,
-  marketStatus: initialMarketStatus,
   assetType,
   isHero = false,
   slug,
@@ -46,15 +54,26 @@ export function AssetCard({
   stale: initialStale = false,
   marketTime: initialMarketTime,
   error: initialError = false,
+  periodCloses,
 }: AssetCardProps) {
   const live = useLiveQuote(slug);
   const price = live ? live.price : initialPrice;
   const prevClose = live ? live.prevClose : initialPrevClose;
-  const marketStatus = live ? getSessionTheme(live.price, live.prevClose) : initialMarketStatus;
   const source = live?.source ?? initialSource;
   const stale = live ? live.stale : initialStale;
   const marketTime = live?.marketTime ?? initialMarketTime;
   const error = initialError && !live;
+
+  // The close the change is measured against: the previous daily close, or last week's / last month's close
+  // for the period the current price belongs to. Never falls back to the daily close in weekly/monthly mode.
+  const reference =
+    timeframe === 'daily'
+      ? prevClose
+      : periodCloses && marketTime
+        ? findPreviousPeriodClose(periodCloses, assetType, timeframe, marketTime)
+        : null;
+  const referenceText = REFERENCE_TEXT[timeframe];
+  const marketStatus = getSessionTheme(price, reference);
 
   // Get asset config for display format (e.g., percentage for Treasury)
   const assetConfig = slug ? Object.values(ASSET_MAP).find(a => a.slug === slug) : null;
@@ -64,26 +83,16 @@ export function AssetCard({
 
   const formatPrice = (value: number | null) => (value === null ? '--' : formatAssetValue(value, assetConfig));
 
-  const calculateSessionChange = (): number | null => {
-    if (price === null || prevClose === null || prevClose === 0) {
-      return null;
-    }
-    return ((price - prevClose) / prevClose) * 100;
-  };
+  const sessionChangePct = price === null || reference === null || reference === 0 ? null : ((price - reference) / reference) * 100;
 
-  const sessionChangePct = calculateSessionChange();
-
-  const getStatusText = (): 'BULLISH SESSION' | 'BEARISH SESSION' | 'FLAT' => {
-    if (marketStatus === 'flat') {
-      return 'FLAT';
-    }
-    if (marketStatus === 'bullish') {
-      return 'BULLISH SESSION';
-    }
-    return 'BEARISH SESSION';
+  // Plain description of where the price is, not a forecast: e.g. "Below last week's close"
+  const getStatusText = (): string => {
+    const position = marketStatus === 'bullish' ? 'Above' : marketStatus === 'bearish' ? 'Below' : 'Near';
+    return `${position} ${referenceText.phrase}`;
   };
 
   const getPrevCloseLabel = () => {
+    if (timeframe !== 'daily') return isCrypto ? `${referenceText.label} (00:00 UTC)` : referenceText.label;
     if (isCrypto) return source === 'coinbase' ? 'Prev daily close (00:00 UTC)' : 'Prev close';
     return isPercentage ? 'Previous close' : 'Previous session close';
   };
@@ -180,7 +189,7 @@ export function AssetCard({
                   <div className={`mt-1 flex items-center gap-2 text-base font-semibold ${theme.accent}`}>
                     {getStatusIcon()}
                     <span>{formatChangePct(sessionChangePct)}</span>
-                    <span className="text-xs font-normal text-neutral-500">vs close</span>
+                    <span className="text-xs font-normal text-neutral-500">{referenceText.versus}</span>
                   </div>
                 )}
               </div>
@@ -189,8 +198,8 @@ export function AssetCard({
                   name={name}
                   slug={slug}
                   price={price}
-                  prevClose={prevClose}
-                  sessionLabel={getStatusText()}
+                  reference={reference}
+                  referencePhrase={referenceText.phrase}
                   sessionPct={sessionChangePct}
                 />
               )}
@@ -208,10 +217,10 @@ export function AssetCard({
                 </div>
                 <AsOfTime time={marketTime} className="mb-3 block text-xs text-neutral-500" />
                 <div className="space-y-2 text-sm text-neutral-400">
-                  {prevClose !== null ? (
-                    <div>{getPrevCloseLabel()}: {formatPrice(prevClose)}</div>
+                  {reference !== null ? (
+                    <div>{getPrevCloseLabel()}: {formatPrice(reference)}</div>
                   ) : (
-                    <div>Prev close unavailable</div>
+                    <div>{referenceText.label} unavailable</div>
                   )}
                   {renderNotes('text-xs leading-snug')}
                   <div className={`inline-block px-3 py-1.5 rounded-md text-xs font-semibold ${theme.chip}`}>
@@ -235,7 +244,7 @@ export function AssetCard({
                     {getStatusIcon()}
                     <span className="text-[21px] font-semibold">{formatChangePct(sessionChangePct)}</span>
                   </div>
-                  <div className="text-xs text-neutral-400 mt-[5px]">vs Prev Close</div>
+                  <div className="text-xs text-neutral-400 mt-[5px]">{referenceText.versus}</div>
                 </div>
               )}
               {slug && price !== null && (
@@ -243,8 +252,8 @@ export function AssetCard({
                   name={name}
                   slug={slug}
                   price={price}
-                  prevClose={prevClose}
-                  sessionLabel={getStatusText()}
+                  reference={reference}
+                  referencePhrase={referenceText.phrase}
                   sessionPct={sessionChangePct}
                 />
               )}
@@ -261,13 +270,13 @@ export function AssetCard({
               <>
                 <div className="text-[55px] font-bold mb-[5px] text-white">{formatPrice(price)}</div>
                 <AsOfTime time={marketTime} className="mb-[8px] block text-xs text-neutral-500" />
-                {prevClose !== null ? (
+                {reference !== null ? (
                   <div className="text-sm text-neutral-400 mb-[21px]">
-                    {getPrevCloseLabel()}: {formatPrice(prevClose)}
+                    {getPrevCloseLabel()}: {formatPrice(reference)}
                   </div>
                 ) : (
                   <div className="text-sm text-neutral-500 mb-[21px]">
-                    Prev close unavailable
+                    {referenceText.label} unavailable
                   </div>
                 )}
                 {renderNotes('text-xs mb-[13px]')}
@@ -312,7 +321,7 @@ export function AssetCard({
                   {getSmallStatusIcon()}
                   <span className="text-sm font-semibold">{formatChangePct(sessionChangePct)}</span>
                 </div>
-                <div className="text-xs text-neutral-400 mt-[3px]">vs Prev Close</div>
+                <div className="text-xs text-neutral-400 mt-[3px]">{referenceText.versus}</div>
               </div>
             )}
             {slug && price !== null && (
@@ -320,8 +329,8 @@ export function AssetCard({
                 name={name}
                 slug={slug}
                 price={price}
-                prevClose={prevClose}
-                sessionLabel={getStatusText()}
+                reference={reference}
+                referencePhrase={referenceText.phrase}
                 sessionPct={sessionChangePct}
               />
             )}
@@ -338,13 +347,13 @@ export function AssetCard({
             <>
               <div className="text-[34px] font-bold mb-[3px] text-white">{formatPrice(price)}</div>
               <AsOfTime time={marketTime} className="mb-[5px] block text-xs text-neutral-500" />
-              {prevClose !== null ? (
+              {reference !== null ? (
                 <div className="text-xs text-neutral-400">
-                  {getPrevCloseLabel()}: {formatPrice(prevClose)}
+                  {getPrevCloseLabel()}: {formatPrice(reference)}
                 </div>
               ) : (
                 <div className="text-xs text-neutral-500">
-                  Prev close unavailable
+                  {referenceText.label} unavailable
                 </div>
               )}
               {renderNotes('text-[10px] mt-[5px] leading-snug')}

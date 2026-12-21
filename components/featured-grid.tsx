@@ -19,7 +19,6 @@ export function FeaturedGrid({ assets }: FeaturedGridProps) {
       name={asset.name}
       price={asset.price}
       prevClose={asset.prevClose}
-      marketStatus={asset.marketStatus}
       assetType={asset.assetType}
       isHero={true}
       slug={asset.slug}
@@ -30,6 +29,7 @@ export function FeaturedGrid({ assets }: FeaturedGridProps) {
       stale={asset.stale}
       marketTime={asset.marketTime}
       error={asset.error}
+      periodCloses={asset.periodCloses}
     />
   );
 

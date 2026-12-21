@@ -37,7 +37,6 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
               name={heroAsset.name}
               price={heroAsset.price}
               prevClose={heroAsset.prevClose}
-              marketStatus={heroAsset.marketStatus}
               assetType={heroAsset.assetType}
               isHero={true}
               slug={heroAsset.slug}
@@ -60,7 +59,6 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
                 name={asset.name}
                 price={asset.price}
                 prevClose={asset.prevClose}
-                marketStatus={asset.marketStatus}
                 assetType={asset.assetType}
                 slug={asset.slug}
                 timeframe={timeframe}

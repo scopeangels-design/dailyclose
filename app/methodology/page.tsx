@@ -74,7 +74,7 @@ export default function MethodologyPage() {
               Instruments
             </Link>
             <Link href="#session-state" className="text-blue-400 hover:text-blue-300 underline">
-              Session states
+              Above / below labels
             </Link>
           </div>
         </nav>
@@ -187,38 +187,31 @@ export default function MethodologyPage() {
           </section>
 
           <section id="session-state">
-            <h2 className="text-2xl font-bold mb-4 text-white">Session State (Bullish / Bearish / Flat)</h2>
+            <h2 className="text-2xl font-bold mb-4 text-white">Above, Below, or Near the Previous Close</h2>
             <div className="text-neutral-400 space-y-3 leading-relaxed">
               <p>
-                Session states are descriptive classifications based on the current price relative to the previous
-                daily close. These states are calculated using a threshold-based system:
+                Each card says whether the current price is above, below, or near a reference close, using a 0.1%
+                threshold. The reference is the previous daily close by default. On the homepage, the Weekly and
+                Monthly buttons switch it to last week&apos;s close or last month&apos;s close.
               </p>
               <div className="space-y-2 mt-4">
                 <div>
-                  <p className="font-semibold text-white mb-1">Bullish Session</p>
-                  <p>
-                    The current price is more than 0.1% above the previous daily close. This indicates upward price
-                    movement relative to the previous close.
-                  </p>
+                  <p className="font-semibold text-white mb-1">Above (green)</p>
+                  <p>The current price is more than 0.1% above the reference close.</p>
                 </div>
                 <div>
-                  <p className="font-semibold text-white mb-1">Bearish Session</p>
-                  <p>
-                    The current price is more than 0.1% below the previous daily close. This indicates downward price
-                    movement relative to the previous close.
-                  </p>
+                  <p className="font-semibold text-white mb-1">Below (red)</p>
+                  <p>The current price is more than 0.1% below the reference close.</p>
                 </div>
                 <div>
-                  <p className="font-semibold text-white mb-1">Flat Session</p>
-                  <p>
-                    The current price is within 0.1% of the previous daily close. This indicates minimal price change
-                    relative to the previous close.
-                  </p>
+                  <p className="font-semibold text-white mb-1">Near (grey)</p>
+                  <p>The current price is within 0.1% of the reference close.</p>
                 </div>
               </div>
               <p className="mt-4">
-                Session states are descriptive only and do not imply future price direction, trading recommendations,
-                or market predictions.
+                While a candle is open, the price can still move either way before it closes. These labels describe
+                where the price is right now. They do not predict where it will close and are not trading
+                recommendations.
               </p>
             </div>
           </section>
