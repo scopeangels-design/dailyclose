@@ -54,7 +54,7 @@ export function AssetCard({
   stale: initialStale = false,
   marketTime: initialMarketTime,
   error: initialError = false,
-  periodCloses,
+  periodCloses: initialPeriodCloses,
 }: AssetCardProps) {
   const live = useLiveQuote(slug);
   const price = live ? live.price : initialPrice;
@@ -63,6 +63,8 @@ export function AssetCard({
   const stale = live ? live.stale : initialStale;
   const marketTime = live?.marketTime ?? initialMarketTime;
   const error = initialError && !live;
+  // Crypto reference closes also arrive with live prices, so an open tab picks up a new weekly or monthly close
+  const periodCloses = live?.periodCloses ?? initialPeriodCloses;
 
   // The close the change is measured against: the previous daily close, or last week's / last month's close
   // for the period the current price belongs to. Never falls back to the daily close in weekly/monthly mode.
@@ -223,9 +225,11 @@ export function AssetCard({
                     <div>{referenceText.label} unavailable</div>
                   )}
                   {renderNotes('text-xs leading-snug')}
-                  <div className={`inline-block px-3 py-1.5 rounded-md text-xs font-semibold ${theme.chip}`}>
-                    {getStatusText()}
-                  </div>
+                  {reference !== null && (
+                    <div className={`inline-block px-3 py-1.5 rounded-md text-xs font-semibold ${theme.chip}`}>
+                      {getStatusText()}
+                    </div>
+                  )}
                 </div>
               </>
             )}
@@ -280,9 +284,11 @@ export function AssetCard({
                   </div>
                 )}
                 {renderNotes('text-xs mb-[13px]')}
-                <div className={`inline-block px-[13px] py-[5px] rounded-md text-sm font-semibold ${theme.chip}`}>
-                  {getStatusText()}
-                </div>
+                {reference !== null && (
+                  <div className={`inline-block px-[13px] py-[5px] rounded-md text-sm font-semibold ${theme.chip}`}>
+                    {getStatusText()}
+                  </div>
+                )}
               </>
             )}
           </div>
@@ -362,9 +368,11 @@ export function AssetCard({
         </div>
 
         <div>
-          <div className={`inline-block px-[8px] py-[5px] rounded-md text-xs font-semibold mb-[13px] ${theme.chip}`}>
-            {getStatusText()}
-          </div>
+          {reference !== null && (
+            <div className={`inline-block px-[8px] py-[5px] rounded-md text-xs font-semibold mb-[13px] ${theme.chip}`}>
+              {getStatusText()}
+            </div>
+          )}
           {!hideTimer && (
             <Timer
               assetType={assetType}

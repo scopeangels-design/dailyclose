@@ -1,7 +1,17 @@
 import { unstable_cache } from 'next/cache';
-import { formatInTimeZone } from 'date-fns-tz';
 import type { AssetMapEntry } from './asset-map';
-import { periodKey, toPeriodCloses, type PeriodCloses } from './period-close';
+import { getCloseDay, previousDay } from './close-day';
+import { getQuote } from './data';
+import {
+  periodKey,
+  pickLastClose,
+  toPeriodCloses,
+  tradingDate,
+  type DailyBar,
+  type LastClose,
+  type PeriodCloses,
+} from './period-close';
+import { getLastFinishedSession, getMarketSession } from './timer';
 
 export interface CloseRow {
   // UTC candle day, 'yyyy-MM-dd'. For weekly/monthly/yearly rows this is the last day of the period.
@@ -50,8 +60,9 @@ function toRows(points: [number, number][], count: number): CloseRow[] {
     .reverse();
 }
 
-async function loadCloseHistory(product: string): Promise<CloseHistory> {
-  const todayStart = Math.floor(Date.now() / 1000 / DAY) * DAY;
+// closeDay is the UTC day whose candle is still open; history ends with the candle before it.
+async function loadCloseHistory(product: string, closeDay: string): Promise<CloseHistory> {
+  const todayStart = Date.parse(closeDay) / 1000;
   // Completed UTC days only, ~20 months back in two requests.
   const [recent, older] = await Promise.all([
     fetchDailyCandles(product, todayStart - 299 * DAY, todayStart - DAY),
@@ -63,8 +74,8 @@ async function loadCloseHistory(product: string): Promise<CloseHistory> {
     closes.set(candle[0], candle[4]);
   }
   const points = [...closes.entries()].sort((a, b) => a[0] - b[0]);
-  if (points.length < 2) {
-    throw new Error(`Coinbase returned no candle history for ${product}`);
+  if (points.length < 2 || !closes.has(todayStart - DAY)) {
+    throw new Error(`Coinbase history for ${product} is missing the ${previousDay(closeDay)} candle`);
   }
 
   // Weekly candles close at Monday 00:00 UTC, so the weekly close is the Sunday candle's close.
@@ -79,8 +90,7 @@ async function loadCloseHistory(product: string): Promise<CloseHistory> {
   };
 }
 
-async function loadYearlyCloses(product: string, firstYear: number): Promise<CloseRow[]> {
-  const lastYear = new Date().getUTCFullYear() - 1;
+async function loadYearlyCloses(product: string, firstYear: number, lastYear: number): Promise<CloseRow[]> {
   const points: [number, number][] = [];
 
   // Sequential on purpose: one tiny request per year, cached for a day, well under Coinbase's rate limit.
@@ -92,35 +102,47 @@ async function loadYearlyCloses(product: string, firstYear: number): Promise<Clo
   return toRows(points, points.length);
 }
 
+// Cached per close day: completed closes only change once a day, and the first request after a close loads it.
+function cachedCloseHistory(symbol: string, closeDay: string): Promise<CloseHistory> {
+  return unstable_cache(() => loadCloseHistory(symbol, closeDay), ['close-history-v2', symbol, closeDay], {
+    revalidate: 3600,
+    tags: ['close-history', symbol],
+  })();
+}
+
 /** Recent completed daily, weekly and monthly UTC closes for a crypto symbol (e.g. 'BTC-USD'). */
 export async function getCloseHistory(symbol: string): Promise<CloseHistory | null> {
+  const closeDay = getCloseDay();
   try {
-    return await unstable_cache(() => loadCloseHistory(symbol), ['close-history-v1', symbol], {
-      revalidate: 900,
-      tags: ['close-history', symbol],
-    })();
+    return await cachedCloseHistory(symbol, closeDay);
   } catch (error) {
     console.error(`Close history for ${symbol} failed:`, error instanceof Error ? error.message : error);
-    return null;
+    return cachedCloseHistory(symbol, previousDay(closeDay)).catch(() => null);
   }
 }
 
 /** Year-end (Dec 31 UTC candle) closes from firstYear through last year, newest first. */
 export async function getYearlyCloses(symbol: string, firstYear: number): Promise<CloseRow[] | null> {
+  // Part of the cache key, so the new yearly close appears right after January 1, 00:00 UTC.
+  const lastYear = Number(getCloseDay().slice(0, 4)) - 1;
   try {
-    return await unstable_cache(() => loadYearlyCloses(symbol, firstYear), ['yearly-closes-v1', symbol, String(firstYear)], {
-      revalidate: 86_400,
-      tags: ['close-history', symbol],
-    })();
+    return await unstable_cache(
+      () => loadYearlyCloses(symbol, firstYear, lastYear),
+      ['yearly-closes-v2', symbol, String(firstYear), String(lastYear)],
+      { revalidate: 86_400, tags: ['close-history', symbol] }
+    )();
   } catch (error) {
     console.error(`Yearly closes for ${symbol} failed:`, error instanceof Error ? error.message : error);
     return null;
   }
 }
 
-// Yahoo daily bars, dated by trading day in the exchange's time zone (09:30 ET for NYSE, 00:00 ET for
-// futures). About 3 months, which always includes the previous week and the previous month.
-async function loadYahooPeriodCloses(symbol: string): Promise<PeriodCloses> {
+type NonCryptoType = Exclude<AssetMapEntry['type'], 'crypto'>;
+
+// Yahoo daily bars by trading day, oldest first. About 3 months, which always includes the previous week and
+// the previous month. The last bar can be a live price stamped with the current time; tradingDate() puts a
+// futures price after 18:00 ET in the next session, so it can't overwrite the close of the day that just ended.
+async function loadYahooDailyBars(symbol: string, assetType: NonCryptoType): Promise<DailyBar[]> {
   const res = await fetch(
     `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=3mo&interval=1d`,
     { cache: 'no-store', signal: AbortSignal.timeout(8000), headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' } }
@@ -129,29 +151,37 @@ async function loadYahooPeriodCloses(symbol: string): Promise<PeriodCloses> {
     throw new Error(`Yahoo daily bars ${symbol} HTTP ${res.status}`);
   }
   const data = (await res.json()) as {
-    chart?: {
-      result?: {
-        meta?: { exchangeTimezoneName?: string };
-        timestamp?: number[];
-        indicators?: { quote?: { close?: (number | null)[] }[] };
-      }[];
-    };
+    chart?: { result?: { timestamp?: number[]; indicators?: { quote?: { close?: (number | null)[] }[] } }[] };
   };
   const result = data.chart?.result?.[0];
-  const timeZone = result?.meta?.exchangeTimezoneName ?? 'America/New_York';
   const closes = result?.indicators?.quote?.[0]?.close ?? [];
-  const daily = (result?.timestamp ?? [])
-    .map((time, i) => ({ date: formatInTimeZone(time * 1000, timeZone, 'yyyy-MM-dd'), close: closes[i] }))
-    .filter((bar): bar is { date: string; close: number } => typeof bar.close === 'number' && bar.close > 0);
-  if (daily.length < 2) {
+
+  const byDate = new Map<string, number | null>();
+  (result?.timestamp ?? []).forEach((time, i) => {
+    const date = tradingDate(time * 1000, assetType);
+    // Skips weekend and holiday placeholder rows.
+    if (!getMarketSession(assetType, date)) return;
+    const close = closes[i];
+    byDate.set(date, typeof close === 'number' && close > 0 ? close : byDate.get(date) ?? null);
+  });
+  const bars = [...byDate].map(([date, close]) => ({ date, close })).sort((a, b) => a.date.localeCompare(b.date));
+  if (bars.filter((bar) => bar.close !== null).length < 2) {
     throw new Error(`Yahoo returned no daily bars for ${symbol}`);
   }
-  return toPeriodCloses(daily);
+  return bars;
+}
+
+// Cached per finished session, so a bar fetched while its session was still open is never used as its close.
+function cachedDailyBars(symbol: string, assetType: NonCryptoType, session: string): Promise<DailyBar[]> {
+  return unstable_cache(() => loadYahooDailyBars(symbol, assetType), ['daily-bars-v1', symbol, session], {
+    revalidate: 3 * 3600,
+    tags: ['close-history', symbol],
+  })();
 }
 
 /**
- * Weekly and monthly closes for the homepage Weekly/Monthly toggle. Crypto uses the Coinbase UTC candle
- * history (shared cache with the asset pages); everything else uses Yahoo daily bars, cached for an hour.
+ * Newest weekly and monthly closes for the Weekly/Monthly toggles. Crypto uses the Coinbase UTC candle history
+ * (shared cache with the asset pages); everything else uses Yahoo daily bars.
  */
 export async function getPeriodCloses(asset: AssetMapEntry): Promise<PeriodCloses | null> {
   if (asset.type === 'crypto') {
@@ -159,17 +189,41 @@ export async function getPeriodCloses(asset: AssetMapEntry): Promise<PeriodClose
     if (!history) return null;
     // History rows are dated by the period's last day, newest first.
     const toPeriods = (rows: CloseRow[], timeframe: 'weekly' | 'monthly') =>
-      rows.map((row) => ({ period: periodKey(row.date, timeframe), close: row.close }));
+      rows.slice(0, 3).map((row) => ({ period: periodKey(row.date, timeframe), close: row.close }));
     return { weekly: toPeriods(history.weekly, 'weekly'), monthly: toPeriods(history.monthly, 'monthly') };
   }
 
   try {
-    return await unstable_cache(() => loadYahooPeriodCloses(asset.symbol), ['period-closes-v1', asset.symbol], {
-      revalidate: 3600,
-      tags: ['close-history', asset.symbol],
-    })();
+    const { weekly, monthly } = toPeriodCloses(
+      await cachedDailyBars(asset.symbol, asset.type, getLastFinishedSession(asset.type))
+    );
+    return { weekly: weekly.slice(-3), monthly: monthly.slice(-3) };
   } catch (error) {
     console.error(`Period closes for ${asset.symbol} failed:`, error instanceof Error ? error.message : error);
+    return null;
+  }
+}
+
+/** The asset's newest completed daily close on or before a day, with its own date and change. */
+export async function getLastClose(asset: AssetMapEntry, onOrBefore?: string): Promise<LastClose | null> {
+  if (asset.type === 'crypto') {
+    const rows = (await getCloseHistory(asset.symbol))?.daily ?? [];
+    return rows.find((row) => !onOrBefore || row.date <= onOrBefore) ?? null;
+  }
+
+  const session = getLastFinishedSession(asset.type);
+  try {
+    const [bars, quote] = await Promise.all([
+      cachedDailyBars(asset.symbol, asset.type, session),
+      getQuote(asset.symbol, false),
+    ]);
+    return pickLastClose(
+      bars,
+      onOrBefore && onOrBefore < session ? onOrBefore : session,
+      quote && { tradingDate: tradingDate(quote.marketTime, asset.type), prevClose: quote.prevClose }
+    );
+  } catch (error) {
+    console.error(`Last close for ${asset.symbol} failed:`, error instanceof Error ? error.message : error);
     return null;
   }
 }

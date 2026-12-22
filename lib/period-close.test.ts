@@ -1,7 +1,7 @@
 // Run with `npm test` (Node's built-in test runner; Node 22.6+ strips the TypeScript types).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findPreviousPeriodClose, periodKey, toPeriodCloses, tradingDate } from './period-close.ts';
+import { findPreviousPeriodClose, periodKey, pickLastClose, toPeriodCloses, tradingDate } from './period-close.ts';
 
 // Daily closes Mon Nov 23 – Wed Dec 23, 2026 (weekdays only), close = day of month + 100 for easy reading.
 const daily: { date: string; close: number }[] = [];
@@ -53,4 +53,25 @@ test('monthly compares with the last close of the previous month, across a year 
 test('missing previous period returns null instead of an older close', () => {
   const gap = { weekly: [{ period: '2026-12-07', close: 1 }], monthly: [] };
   assert.equal(findPreviousPeriodClose(gap, 'crypto', 'weekly', Date.parse('2026-12-22T12:00:00Z')), null);
+});
+
+test('a period whose last close is not published yet is left out', () => {
+  const { weekly } = toPeriodCloses([{ date: '2026-12-17', close: 1 }, { date: '2026-12-18', close: null }]);
+  assert.deepEqual(weekly, []);
+});
+
+test('last close: change is vs the session before, and a live price after the session is ignored', () => {
+  const bars = [{ date: '2026-12-18', close: 100 }, { date: '2026-12-21', close: 110 }, { date: '2026-12-22', close: 500 }];
+  const last = pickLastClose(bars, '2026-12-21');
+  assert.equal(last?.close, 110);
+  assert.equal(last?.changePct?.toFixed(2), '10.00');
+});
+
+test('last close: an unpublished futures close comes from the next session\'s quote', () => {
+  const bars = [{ date: '2026-12-18', close: 100 }, { date: '2026-12-21', close: null }, { date: '2026-12-22', close: 120 }];
+  assert.deepEqual(pickLastClose(bars, '2026-12-21', { tradingDate: '2026-12-22', prevClose: 90 }), {
+    date: '2026-12-21', close: 90, changePct: -10,
+  });
+  // Without that quote it stays on the older session, with the older date.
+  assert.equal(pickLastClose(bars, '2026-12-21')?.date, '2026-12-18');
 });

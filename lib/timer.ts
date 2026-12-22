@@ -69,13 +69,36 @@ function nextNyseSession(fromKey: string) {
   throw new Error(`No NYSE session found after ${fromKey}`);
 }
 
-// Last trading-day close in the key range [startKey, endKey] that is still ahead of now.
-function lastNyseCloseInRange(startKey: string, endKey: string, now: Date): Date | null {
+// Last close in the key range [startKey, endKey] that is still ahead of now.
+function lastCloseInRange(
+  getSession: (key: string) => { close: Date } | null,
+  startKey: string,
+  endKey: string,
+  now: Date
+): Date | null {
   for (let key = endKey; key >= startKey; key = addDays(key, -1)) {
-    const session = getNyseSession(key);
+    const session = getSession(key);
     if (session) return session.close > now ? session.close : null;
   }
   return null;
+}
+
+// This week's last close, or next week's once it has passed.
+function weeklyClose(getSession: (key: string) => { close: Date } | null, today: string, now: Date): Date {
+  const monday = addDays(today, -((weekday(today) + 6) % 7));
+  return (
+    lastCloseInRange(getSession, monday, addDays(monday, 4), now) ??
+    lastCloseInRange(getSession, addDays(monday, 7), addDays(monday, 11), now)
+  )!;
+}
+
+// This month's last close, or next month's once it has passed.
+function monthlyClose(getSession: (key: string) => { close: Date } | null, today: string, now: Date): Date {
+  const nextMonthStart = addDays(lastDayOfMonth(today), 1);
+  return (
+    lastCloseInRange(getSession, `${today.slice(0, 8)}01`, lastDayOfMonth(today), now) ??
+    lastCloseInRange(getSession, nextMonthStart, lastDayOfMonth(nextMonthStart), now)
+  )!;
 }
 
 function nyseCountdown(timeframe: Timeframe, now: Date): Countdown {
@@ -94,61 +117,85 @@ function nyseCountdown(timeframe: Timeframe, now: Date): Countdown {
   }
 
   if (timeframe === 'weekly') {
-    const monday = addDays(today, -((weekday(today) + 6) % 7));
-    const target =
-      lastNyseCloseInRange(monday, addDays(monday, 4), now) ??
-      lastNyseCloseInRange(addDays(monday, 7), addDays(monday, 11), now);
-    return { target: target!, label: 'Time until Weekly Close', timeZone: ET };
+    return { target: weeklyClose(getNyseSession, today, now), label: 'Time until Weekly Close', timeZone: ET };
   }
-
-  const monthStart = `${today.slice(0, 8)}01`;
-  const nextMonthStart = addDays(lastDayOfMonth(today), 1);
-  const target =
-    lastNyseCloseInRange(monthStart, lastDayOfMonth(today), now) ??
-    lastNyseCloseInRange(nextMonthStart, lastDayOfMonth(nextMonthStart), now);
-  return { target: target!, label: 'Time until Monthly Close', timeZone: ET };
+  return { target: monthlyClose(getNyseSession, today, now), label: 'Time until Monthly Close', timeZone: ET };
 }
 
 // ---------------------------------------------------------------------------
 // Futures-style session (gold, silver, crude oil, Dollar Index)
 // Trades Sunday 18:00 ET to Friday 17:00 ET, with a daily 17:00-18:00 ET break.
-// Exchange holiday schedules are not modeled.
 // ---------------------------------------------------------------------------
+
+// Days with no session. Sources: CME Globex holiday hours (gold, silver, crude) and the ICE Futures U.S.
+// calendar (Dollar Index). Extend every year; 2028 follows the usual pattern and needs a re-check.
+const FUTURES_HOLIDAYS = new Set([
+  '2026-12-25', '2027-01-01', '2027-03-26', '2027-12-24', '2028-04-14', '2028-12-25',
+]);
+// Early final closes, ET. Holiday Mondays and Thanksgiving Day only pause trading mid-session, so they aren't listed.
+const FUTURES_EARLY_CLOSES: Record<string, string> = {
+  '2026-12-24': '13:45',
+  '2027-06-18': '13:00',
+  '2027-11-26': '14:45',
+};
+
+/** Futures session for a trading day. It opens at 18:00 ET the evening before. */
+export function getFuturesSession(key: string): { open: Date; close: Date; earlyClose: boolean } | null {
+  const day = weekday(key);
+  if (day === 0 || day === 6 || FUTURES_HOLIDAYS.has(key)) return null;
+  const early = FUTURES_EARLY_CLOSES[key];
+  return { open: atEt(addDays(key, -1), '18:00'), close: atEt(key, early ?? '17:00'), earlyClose: early !== undefined };
+}
 
 function futuresCountdown(timeframe: Timeframe, now: Date): Countdown {
   const today = dateKey(now, ET);
-  const day = weekday(today);
-
-  if (timeframe === 'daily') {
-    const close = atEt(today, '17:00');
-    const reopen = atEt(today, '18:00');
-    const weekendClosed = day === 6 || (day === 5 && now >= close) || (day === 0 && now < reopen);
-
-    if (weekendClosed) {
-      const sunday = addDays(today, (7 - day) % 7);
-      return { target: atEt(sunday, '18:00'), label: 'Time until Market Reopens', timeZone: ET };
-    }
-    if (now >= close && now < reopen) {
-      return { target: reopen, label: 'Time until Market Reopens', timeZone: ET };
-    }
-    const target = now < close && day !== 0 ? close : atEt(addDays(today, 1), '17:00');
-    return { target, label: 'Time until Daily Close (5 PM ET)', timeZone: ET };
-  }
 
   if (timeframe === 'weekly') {
-    let friday = addDays(today, (5 - day + 7) % 7);
-    if (atEt(friday, '17:00') <= now) friday = addDays(friday, 7);
-    return { target: atEt(friday, '17:00'), label: 'Time until Weekly Close', timeZone: ET };
+    return { target: weeklyClose(getFuturesSession, today, now), label: 'Time until Weekly Close', timeZone: ET };
+  }
+  if (timeframe === 'monthly') {
+    return { target: monthlyClose(getFuturesSession, today, now), label: 'Time until Monthly Close', timeZone: ET };
   }
 
-  const lastWeekday = (monthKey: string) => {
-    let key = lastDayOfMonth(monthKey);
-    while (weekday(key) === 0 || weekday(key) === 6) key = addDays(key, -1);
-    return atEt(key, '17:00');
-  };
-  let target = lastWeekday(today);
-  if (target <= now) target = lastWeekday(addDays(lastDayOfMonth(today), 1));
-  return { target, label: 'Time until Monthly Close', timeZone: ET };
+  for (let key = today, i = 0; i < 14; key = addDays(key, 1), i++) {
+    const session = getFuturesSession(key);
+    if (!session || session.close <= now) continue;
+    if (now < session.open) return { target: session.open, label: 'Time until Market Reopens', timeZone: ET };
+    const label = session.earlyClose ? 'Time until Daily Close (early close)' : 'Time until Daily Close (5 PM ET)';
+    return { target: session.close, label, timeZone: ET };
+  }
+  throw new Error(`No futures session found after ${today}`);
+}
+
+// ---------------------------------------------------------------------------
+// Session status for non-crypto assets
+// ---------------------------------------------------------------------------
+
+export function getMarketSession(assetType: Exclude<AssetType, 'crypto'>, key: string) {
+  return assetType === 'stock' ? getNyseSession(key) : getFuturesSession(key);
+}
+
+/** Whether the asset's current session is still running (crypto always is). */
+export function isMarketOpen(assetType: AssetType, now: Date = new Date()): boolean {
+  if (assetType === 'crypto') return true;
+  const today = dateKey(now, ET);
+  // Futures sessions start the evening before their trading day.
+  return [today, addDays(today, 1)].some((key) => {
+    const session = getMarketSession(assetType, key);
+    return session !== null && now >= session.open && now < session.close;
+  });
+}
+
+// Time for the data feed to publish the official close after a session ends.
+const CLOSE_PUBLISH_MS = 20 * 60_000;
+
+/** Trading day of the most recent session whose close should be published by now. */
+export function getLastFinishedSession(assetType: Exclude<AssetType, 'crypto'>, now: Date = new Date()): string {
+  for (let key = dateKey(now, ET), i = 0; i < 14; key = addDays(key, -1), i++) {
+    const session = getMarketSession(assetType, key);
+    if (session && session.close.getTime() + CLOSE_PUBLISH_MS <= now.getTime()) return key;
+  }
+  throw new Error('No finished session in the last 14 days');
 }
 
 // ---------------------------------------------------------------------------

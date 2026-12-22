@@ -47,6 +47,7 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
               stale={heroAsset.stale}
               marketTime={heroAsset.marketTime}
               error={heroAsset.error}
+              periodCloses={heroAsset.periodCloses}
             />
           </div>
         )}
@@ -66,6 +67,7 @@ export function MarketDashboard({ cryptoAssets, mag7Assets, macroAssets }: Marke
                 stale={asset.stale}
                 marketTime={asset.marketTime}
                 error={asset.error}
+                periodCloses={asset.periodCloses}
               />
             ))}
           </div>

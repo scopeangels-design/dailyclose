@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
-import { getQuote } from '@/lib/data';
-import { format } from 'date-fns';
+import { ASSET_MAP } from '@/lib/asset-map';
+import { cacheUntilClose } from '@/lib/close-day';
+import { getLastClose } from '@/lib/close-history';
+import { formatAssetValue, formatChangePct } from '@/lib/format';
 
 /**
  * Escape XML special characters to prevent parsing errors
@@ -14,99 +16,56 @@ function escapeXml(str: string): string {
     .replace(/"/g, '&quot;');
 }
 
+const FEED_ASSETS = [
+  { key: 'bitcoin', label: 'Bitcoin' },
+  { key: 'spy', label: 'SPY (S&P 500 ETF)' },
+  { key: 'dxy', label: 'DXY' },
+  { key: 'gold', label: 'Gold' },
+];
+
+// "Mon, 21 Dec 2026" for a 'yyyy-MM-dd' day
+function formatDay(day: string): string {
+  return new Date(`${day}T00:00:00Z`).toUTCString().slice(0, 16);
+}
+
 export async function GET() {
   try {
-    // Fetch data for Bitcoin, S&P 500, DXY, and Gold
-    const [btcData, spyData, dxyData, goldData] = await Promise.all([
-      getQuote('BTC-USD', true), // true = isCrypto
-      getQuote('SPY', false),
-      getQuote('DX-Y.NYB', false),
-      getQuote('GC=F', false),
-    ]);
+    // One item per UTC day, published at the Bitcoin daily close. Every row is a completed close with the
+    // change from the close before it, never a mix of an old close and the current price.
+    const btc = await getLastClose(ASSET_MAP.bitcoin);
+    if (!btc) throw new Error('No Bitcoin daily close available');
+    const closes = await Promise.all(FEED_ASSETS.map(({ key }) => getLastClose(ASSET_MAP[key], btc.date)));
 
-    // Get current date in RSS format (RFC 822)
-    const now = new Date();
-    // Format date for display (e.g., "Mon, 29 Dec 2025")
-    const displayDate = format(now, 'EEE, dd MMM yyyy');
-    
-    // Format RSS date in UTC (RFC 822 format: "Mon, 29 Dec 2025 00:00:00 +0000")
-    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const utcDate = new Date(now.toUTCString());
-    const dayName = days[utcDate.getUTCDay()];
-    const day = String(utcDate.getUTCDate()).padStart(2, '0');
-    const month = months[utcDate.getUTCMonth()];
-    const year = utcDate.getUTCFullYear();
-    const hours = String(utcDate.getUTCHours()).padStart(2, '0');
-    const minutes = String(utcDate.getUTCMinutes()).padStart(2, '0');
-    const seconds = String(utcDate.getUTCSeconds()).padStart(2, '0');
-    const rssDate = `${dayName}, ${day} ${month} ${year} ${hours}:${minutes}:${seconds} +0000`;
+    const displayDate = formatDay(btc.date);
+    const publishedAt = new Date(Date.parse(`${btc.date}T00:00:00Z`) + 86_400_000).toUTCString().replace('GMT', '+0000');
 
-    // Helper function to format price
-    const formatPrice = (price: number | null): string => {
-      if (price === null) return 'N/A';
-      return new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency: 'USD',
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      }).format(price);
-    };
-
-    // Helper function to format change percentage
-    const formatChange = (change: number | null): string => {
-      if (change === null) return 'N/A';
-      const sign = change > 0 ? '+' : '';
-      return `${sign}${change.toFixed(2)}%`;
-    };
-
-    // Get values with fallbacks
-    const btcChange = btcData?.change24h || null;
-    const btcClose = btcData?.prevClose || null;
-
-    const spyChange = spyData?.change24h || null;
-    const spyClose = spyData?.prevClose || null;
-
-    const dxyChange = dxyData?.change24h || null;
-    const dxyClose = dxyData?.prevClose || null;
-
-    const goldChange = goldData?.change24h || null;
-    const goldClose = goldData?.prevClose || null;
+    const cell = 'padding: 10px; border-bottom: 1px solid #ddd;';
+    const rows = FEED_ASSETS.map(({ key, label }, i) => {
+      const last = closes[i];
+      return `
+          <tr>
+            <td style="${cell}"><strong>${label}</strong></td>
+            <td style="${cell}">${last ? formatDay(last.date) : 'N/A'}</td>
+            <td style="${cell} text-align: right;">${last ? formatAssetValue(last.close, ASSET_MAP[key]) : 'N/A'}</td>
+            <td style="${cell} text-align: right;">${last && last.changePct !== null ? formatChangePct(last.changePct) : 'N/A'}</td>
+          </tr>`;
+    }).join('');
 
     // Escape XML for plain text fields
     const channelTitle = escapeXml('The Daily Close');
     const channelDescription = escapeXml('Daily market closes for Bitcoin, SPY (S&P 500 ETF), Dollar Index, and Gold');
     const itemTitle = escapeXml(`Market Close for ${displayDate}`);
-    const guid = escapeXml(displayDate);
+    const guid = `daily-close-${btc.date}`;
 
     // HTML description (inside CDATA - no escaping needed for HTML tags or &)
     const description = `<![CDATA[
         <table style="width: 100%; border-collapse: collapse; font-family: Arial, sans-serif;">
           <tr style="background-color: #f5f5f5;">
             <th style="padding: 10px; text-align: left; border-bottom: 2px solid #ddd;">Asset</th>
+            <th style="padding: 10px; text-align: left; border-bottom: 2px solid #ddd;">Session</th>
             <th style="padding: 10px; text-align: right; border-bottom: 2px solid #ddd;">Close Price</th>
             <th style="padding: 10px; text-align: right; border-bottom: 2px solid #ddd;">Change</th>
-          </tr>
-          <tr>
-            <td style="padding: 10px; border-bottom: 1px solid #ddd;"><strong>Bitcoin</strong></td>
-            <td style="padding: 10px; text-align: right; border-bottom: 1px solid #ddd;">${formatPrice(btcClose)}</td>
-            <td style="padding: 10px; text-align: right; border-bottom: 1px solid #ddd;">${formatChange(btcChange)}</td>
-          </tr>
-          <tr>
-            <td style="padding: 10px; border-bottom: 1px solid #ddd;"><strong>SPY (S&P 500 ETF)</strong></td>
-            <td style="padding: 10px; text-align: right; border-bottom: 1px solid #ddd;">${formatPrice(spyClose)}</td>
-            <td style="padding: 10px; text-align: right; border-bottom: 1px solid #ddd;">${formatChange(spyChange)}</td>
-          </tr>
-          <tr>
-            <td style="padding: 10px; border-bottom: 1px solid #ddd;"><strong>DXY</strong></td>
-            <td style="padding: 10px; text-align: right; border-bottom: 1px solid #ddd;">${dxyClose === null ? 'N/A' : dxyClose.toFixed(2)}</td>
-            <td style="padding: 10px; text-align: right; border-bottom: 1px solid #ddd;">${formatChange(dxyChange)}</td>
-          </tr>
-          <tr>
-            <td style="padding: 10px; border-bottom: 1px solid #ddd;"><strong>Gold</strong></td>
-            <td style="padding: 10px; text-align: right; border-bottom: 1px solid #ddd;">${formatPrice(goldClose)}</td>
-            <td style="padding: 10px; text-align: right; border-bottom: 1px solid #ddd;">${formatChange(goldChange)}</td>
-          </tr>
+          </tr>${rows}
         </table>
         <p style="margin-top: 20px; text-align: center;">
           <a href="https://dailyclose.com" style="color: #0066cc; text-decoration: none;">Visit The Daily Close</a>
@@ -121,13 +80,13 @@ export async function GET() {
     <link>https://dailyclose.com</link>
     <description>${channelDescription}</description>
     <language>en-us</language>
-    <lastBuildDate>${rssDate}</lastBuildDate>
-    <pubDate>${rssDate}</pubDate>
+    <lastBuildDate>${publishedAt}</lastBuildDate>
+    <pubDate>${publishedAt}</pubDate>
     <item>
       <title>${itemTitle}</title>
       <link>https://dailyclose.com</link>
       <guid isPermaLink="false">${guid}</guid>
-      <pubDate>${rssDate}</pubDate>
+      <pubDate>${publishedAt}</pubDate>
       <description>${description}</description>
     </item>
   </channel>
@@ -137,7 +96,7 @@ export async function GET() {
       status: 200,
       headers: {
         'Content-Type': 'text/xml; charset=utf-8',
-        'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
+        'Cache-Control': cacheUntilClose(3600, 86_400),
       },
     });
   } catch (error) {

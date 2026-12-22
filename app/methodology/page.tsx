@@ -133,7 +133,7 @@ export default function MethodologyPage() {
               <p>
                 Gold, silver, crude oil and the Dollar Index trade nearly around the clock on futures markets, from
                 Sunday 6:00 PM ET to Friday 5:00 PM ET with a daily break. DailyClose uses 5:00 PM ET as their daily
-                session close. Official futures settlement prices can be set at different times.
+                session close and accounts for full-day holidays and early closes. Official futures settlement prices can be set at different times.
               </p>
             </div>
           </section>

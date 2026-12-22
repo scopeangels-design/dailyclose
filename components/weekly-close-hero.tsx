@@ -40,13 +40,14 @@ function formatLocalClose(date: Date): string {
 export function WeeklyCloseHero({
   initialPrice,
   initialMarketTime,
-  periodCloses,
+  periodCloses: initialPeriodCloses,
   fallbackCloseText,
   nextCloseIso,
 }: WeeklyCloseHeroProps) {
   const live = useLiveQuote(BTC_SLUG);
   const price = live?.price ?? initialPrice;
   const marketTime = live?.marketTime ?? initialMarketTime;
+  const periodCloses = live?.periodCloses ?? initialPeriodCloses;
 
   // Null until mounted so server and browser render the same placeholder.
   const [now, setNow] = useState<number | null>(null);

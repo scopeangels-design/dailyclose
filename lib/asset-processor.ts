@@ -21,7 +21,7 @@ export function processAssetData(
   const result = assetResults.find(r => r?.key === assetKey);
   if (!result) return null;
 
-  const { asset, data } = result;
+  const { asset, data, periodCloses } = result;
   if (!data) {
     // Return error state instead of null
     return {
@@ -34,6 +34,7 @@ export function processAssetData(
       slug: asset.slug,
       isHero,
       error: true,
+      periodCloses,
     };
   }
 
@@ -49,5 +50,6 @@ export function processAssetData(
     source: data.source,
     stale: Date.now() - data.asOf > STALE_AFTER_MS,
     marketTime: data.marketTime,
+    periodCloses,
   };
 }

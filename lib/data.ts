@@ -1,6 +1,7 @@
 import { unstable_cache } from 'next/cache';
 import type { QuoteData, QuoteSource } from './types';
 import { ASSET_MAP } from './asset-map';
+import { getCloseDay, previousDay } from './close-day';
 
 const SOURCE_TIMEOUT_MS = 5000;
 const USER_AGENT = 'Mozilla/5.0 (compatible; DailyClose/1.0; +https://dailyclose.com)';
@@ -25,9 +26,9 @@ function isPositiveNumber(value: unknown): value is number {
 }
 
 // Price from the Coinbase Exchange ticker (real time). Previous close from the daily candles, which are
-// UTC days ([time, low, high, open, close, volume], newest first): the close of yesterday's candle is the
-// true 00:00 UTC daily close. The candles endpoint lags the ticker, so it isn't used for the current price.
-async function fromCoinbase(symbol: string): Promise<RawQuote> {
+// UTC days ([time, low, high, open, close, volume], newest first): the close of the candle before `closeDay`
+// is the true 00:00 UTC daily close. The candles endpoint lags the ticker, so it isn't used for the current price.
+async function fromCoinbase(symbol: string, closeDay: string): Promise<RawQuote> {
   const [ticker, candles] = await Promise.all([
     fetchJson(`https://api.exchange.coinbase.com/products/${symbol}/ticker`, `Coinbase ticker ${symbol}`) as Promise<{
       price?: string;
@@ -38,7 +39,7 @@ async function fromCoinbase(symbol: string): Promise<RawQuote> {
     >,
   ]);
   const price = Number(ticker.price);
-  const yesterdayStart = Math.floor(Date.now() / 86_400_000) * 86_400 - 86_400;
+  const yesterdayStart = Date.parse(previousDay(closeDay)) / 1000;
   const yesterday = candles?.find((candle) => candle[0] === yesterdayStart);
 
   if (!isPositiveNumber(price) || !yesterday) {
@@ -69,15 +70,15 @@ async function fromYahoo(symbol: string): Promise<RawQuote> {
 
 // Crypto: Coinbase, then Yahoo as backup. Everything else has a single free source (Yahoo); if it fails,
 // getQuote keeps serving the last good quote and cards show a delayed-data notice.
-async function fetchQuote(symbol: string, isCrypto: boolean): Promise<QuoteData> {
-  const sources: [QuoteSource, (s: string) => Promise<RawQuote>][] = isCrypto
+async function fetchQuote(symbol: string, isCrypto: boolean, closeDay: string): Promise<QuoteData> {
+  const sources: [QuoteSource, (s: string, day: string) => Promise<RawQuote>][] = isCrypto
     ? [['coinbase', fromCoinbase], ['yahoo', fromYahoo]]
     : [['yahoo', fromYahoo]];
   const failures: string[] = [];
 
   for (const [source, load] of sources) {
     try {
-      const { price, prevClose, marketTime } = await load(symbol);
+      const { price, prevClose, marketTime } = await load(symbol, closeDay);
       const change24h = isPositiveNumber(prevClose) ? ((price - prevClose) / prevClose) * 100 : null;
       if (failures.length > 0) {
         console.warn(`Quote for ${symbol} served by ${source} after: ${failures.join('; ')}`);
@@ -100,6 +101,17 @@ async function fetchQuote(symbol: string, isCrypto: boolean): Promise<QuoteData>
   throw new Error(`All quote sources failed for ${symbol}: ${failures.join('; ')}`);
 }
 
+// Crypto quotes are cached per close day, so the first request after 00:00 UTC (plus a minute to settle)
+// fetches the new previous close instead of reusing a quote from before it. readOnly returns an existing
+// entry and never fetches.
+function cachedQuote(symbol: string, isCrypto: boolean, closeDay: string, readOnly = false): Promise<QuoteData> {
+  return unstable_cache(
+    () => (readOnly ? Promise.reject(new Error(`No earlier quote for ${symbol}`)) : fetchQuote(symbol, isCrypto, closeDay)),
+    ['quote-v5', symbol, isCrypto ? closeDay : ''],
+    { revalidate: QUOTE_CACHE_SECONDS, tags: ['asset-data', symbol] }
+  )();
+}
+
 /**
  * Cached quote (refreshed at most every 15 minutes). Every refresh is a data-cache write that Vercel bills
  * as an ISR write, and pages that read quotes inherit this interval, so a short value here multiplies writes
@@ -110,20 +122,19 @@ async function fetchQuote(symbol: string, isCrypto: boolean): Promise<QuoteData>
 export const QUOTE_CACHE_SECONDS = 900;
 
 export async function getQuote(symbol: string, isCrypto: boolean = false, maxAgeMs?: number): Promise<QuoteData | null> {
+  const closeDay = getCloseDay();
   let cached: QuoteData | null = null;
   try {
-    cached = await unstable_cache(
-      () => fetchQuote(symbol, isCrypto),
-      ['quote-v4', symbol],
-      { revalidate: QUOTE_CACHE_SECONDS, tags: ['asset-data', symbol] }
-    )();
+    cached = await cachedQuote(symbol, isCrypto, closeDay);
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
+    // Sources failed right after a new close day started: keep showing the last good quote from the day before.
+    if (isCrypto) cached = await cachedQuote(symbol, isCrypto, previousDay(closeDay), true).catch(() => null);
   }
 
   if (maxAgeMs !== undefined && (!cached || Date.now() - cached.asOf > maxAgeMs)) {
     try {
-      return await fetchQuote(symbol, isCrypto);
+      return await fetchQuote(symbol, isCrypto, closeDay);
     } catch (error) {
       console.error(error instanceof Error ? error.message : error);
     }

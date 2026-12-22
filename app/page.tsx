@@ -46,31 +46,29 @@ export default async function Home() {
   // Macro: SPY, DXY, Gold, Silver, Crude Oil, Treasury, VIX
   const macroAssets = ['spy', 'dxy', 'gold', 'silver', 'crude', 'tnx', 'vix'];
 
-  // Fetch all asset data in parallel (deduplicated: featured assets also appear in categories)
+  // Fetch all asset data in parallel (deduplicated: featured assets also appear in categories), with the
+  // weekly/monthly reference closes that both timeframe toggles need
   const allAssetKeys = [...new Set([...featuredAssets, ...cryptoAssets, ...mag7Assets, ...macroAssets])];
   const assetDataPromises = allAssetKeys.map(async (key): Promise<AssetResult | null> => {
     const asset = ASSET_MAP[key];
     if (!asset) return null;
-    const data = await getQuote(asset.symbol, asset.type === 'crypto');
+    const [data, periodCloses] = await Promise.all([
+      getQuote(asset.symbol, asset.type === 'crypto'),
+      getPeriodCloses(asset),
+    ]);
     return {
       key,
       asset,
       data,
+      periodCloses,
     };
   });
 
-  // Weekly/monthly reference closes for the featured cards' timeframe toggle
-  const [assetResults, featuredPeriodCloses] = await Promise.all([
-    Promise.all(assetDataPromises),
-    Promise.all(featuredAssets.map((key) => getPeriodCloses(ASSET_MAP[key]))),
-  ]);
+  const assetResults = await Promise.all(assetDataPromises);
 
   // Process featured assets (Big 4) - all as hero cards with timers
   const featuredData = featuredAssets
-    .map((key, i) => {
-      const asset = processAssetData(assetResults, key, { isHero: false });
-      return asset && { ...asset, periodCloses: featuredPeriodCloses[i] };
-    })
+    .map((key) => processAssetData(assetResults, key, { isHero: false }))
     .filter((asset): asset is NonNullable<typeof asset> => asset !== null);
 
   // Organize assets by category

@@ -46,14 +46,51 @@ export function previousPeriodKey(key: string, timeframe: PeriodTimeframe): stri
   return new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7);
 }
 
-/** Groups ascending daily closes into weekly and monthly closes (each period's last daily close). */
-export function toPeriodCloses(daily: { date: string; close: number }[]): PeriodCloses {
+export interface DailyBar {
+  date: string;
+  // Null while the data feed hasn't published the session's close yet
+  close: number | null;
+}
+
+/**
+ * Groups ascending daily closes into weekly and monthly closes (each period's last daily close). A period
+ * whose last close isn't published yet is left out, so an earlier day never stands in for it.
+ */
+export function toPeriodCloses(daily: DailyBar[]): PeriodCloses {
   const group = (timeframe: PeriodTimeframe) => {
-    const byPeriod = new Map<string, number>();
+    const byPeriod = new Map<string, number | null>();
     for (const { date, close } of daily) byPeriod.set(periodKey(date, timeframe), close);
-    return [...byPeriod].map(([period, close]) => ({ period, close }));
+    return [...byPeriod].flatMap(([period, close]) => (close === null ? [] : [{ period, close }]));
   };
   return { weekly: group('weekly'), monthly: group('monthly') };
+}
+
+export interface LastClose {
+  date: string;
+  close: number;
+  // Percent change vs the session before it
+  changePct: number | null;
+}
+
+/**
+ * Newest completed close on or before `maxDate`, with its change vs the session before. The feed can take hours
+ * to fill in a futures close; until then the live quote's previous close is that same close, so it is used
+ * when the quote already belongs to the next session.
+ */
+export function pickLastClose(
+  bars: DailyBar[],
+  maxDate: string,
+  quote?: { tradingDate: string; prevClose: number | null } | null
+): LastClose | null {
+  const beforeQuote = quote && bars.filter((bar) => bar.date < quote.tradingDate).at(-1)?.date;
+  const closes = bars
+    .filter((bar) => bar.date <= maxDate)
+    .map((bar) => ({ date: bar.date, close: bar.close ?? (bar.date === beforeQuote ? quote!.prevClose : null) }));
+  const i = closes.findLastIndex((bar) => bar.close !== null);
+  if (i === -1) return null;
+  const close = closes[i].close!;
+  const prev = closes[i - 1]?.close;
+  return { date: closes[i].date, close, changePct: prev ? ((close - prev) / prev) * 100 : null };
 }
 
 /**

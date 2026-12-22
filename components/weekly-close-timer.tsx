@@ -5,7 +5,7 @@ import { formatTargetTime, getCountdown, type AssetType } from '@/lib/timer';
 
 const OTHER_MARKETS: { label: string; assetType: AssetType; description: string }[] = [
   { label: 'Stocks (NYSE)', assetType: 'stock', description: 'Last regular-session close of the week, holiday aware' },
-  { label: 'Futures & FX', assetType: 'commodity', description: 'Friday 5 PM ET session close (gold, oil, DXY)' },
+  { label: 'Futures & FX', assetType: 'commodity', description: 'Usually Friday 5 PM ET, holiday aware (gold, oil, DXY)' },
 ];
 
 /** Next weekly close for stocks and futures, which end the week on Friday rather than Sunday UTC. */

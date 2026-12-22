@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { LivePriceQuote } from '@/app/api/prices/route';
+import { msUntilNextCloseDay } from '@/lib/close-day';
 
 const POLL_INTERVAL_MS = 5 * 60_000;
 // Quotes are cached up to 15 minutes server-side plus 5 minutes at the CDN, so a quote older than this
@@ -21,7 +22,8 @@ const LivePricesContext = createContext<LivePricesContextValue | null>(null);
 
 /**
  * Keeps prices current in the browser. Pages are cached HTML that can be hours old for the first visitor
- * after a quiet period, so price components fetch /api/prices on mount and then every 5 minutes while visible.
+ * after a quiet period, so price components fetch /api/prices on mount and then every 5 minutes while visible,
+ * plus once right after each crypto daily close.
  * Polling only runs while at least one price component is on the page.
  */
 export function LivePricesProvider({ children }: { children: React.ReactNode }) {
@@ -60,12 +62,23 @@ export function LivePricesProvider({ children }: { children: React.ReactNode }) 
       if (!document.hidden) load();
     };
 
+    // The new daily close is available about a minute after 00:00 UTC; spread open tabs over 10 seconds.
+    let closeTimeout: number;
+    const scheduleCloseRefresh = () => {
+      closeTimeout = window.setTimeout(() => {
+        load();
+        scheduleCloseRefresh();
+      }, msUntilNextCloseDay() + 2000 + Math.random() * 10_000);
+    };
+
     load();
+    scheduleCloseRefresh();
     const interval = window.setInterval(load, POLL_INTERVAL_MS);
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       cancelled = true;
       window.clearInterval(interval);
+      window.clearTimeout(closeTimeout);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [active]);

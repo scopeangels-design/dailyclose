@@ -29,7 +29,7 @@ export function AlertAffiliateCard({ placement, heading, symbol, interval }: Ale
             <h2 className="text-lg font-semibold text-white">{heading}</h2>
             <p className="mt-1 text-sm leading-relaxed text-neutral-400">
               TradingView can alert you when price crosses a level or a candle closes, on your phone or desktop. A
-              free plan is available, and signing up through this link gets you a $15 coupon toward a paid plan.
+              free plan is available. New customers who buy a paid plan through this link get $15 off their next one.
             </p>
             <a
               href={getTradingViewChartUrl(symbol, interval, placement)}

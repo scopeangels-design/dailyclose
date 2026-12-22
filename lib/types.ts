@@ -30,7 +30,7 @@ export interface AssetData {
   stale?: boolean;
   marketTime?: number;
   error?: boolean;
-  // Weekly/monthly reference closes, loaded only for cards that offer the timeframe toggle
+  // Weekly/monthly reference closes for the timeframe toggle
   periodCloses?: PeriodCloses | null;
 }
 
@@ -39,4 +39,5 @@ export interface AssetResult {
   key: string;
   asset: AssetMapEntry;
   data: QuoteData | null;
+  periodCloses?: PeriodCloses | null;
 }

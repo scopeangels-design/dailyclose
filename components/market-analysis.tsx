@@ -25,12 +25,12 @@ export function MarketAnalysis({
     <div className="mt-8 space-y-6">
       <div className="prose prose-invert max-w-none">
         <p className="text-neutral-400 leading-relaxed">
-          {assetName} is currently trading at <LiveValue slug={slug} field="price" initialText={currentPriceText} />.
+          The latest {assetName} price is <LiveValue slug={slug} field="price" initialText={currentPriceText} />.
           The previous daily close shown on this page is{' '}
           <LiveValue slug={slug} field="prevClose" initialText={prevCloseText} />.{' '}
-          <LiveStatusDescription slug={slug} initialStatus={marketStatus} /> The label on the card simply compares the
-          current price with the previous close: above, below, or near (within 0.1%). It describes where the price
-          is right now, not where it will close. See our{' '}
+          <LiveStatusDescription slug={slug} assetType={assetType} initialStatus={marketStatus} /> The label on the
+          card simply compares the current price with the previous close: above, below, or near (within 0.1%). It
+          is not a forecast of where the price will close. See our{' '}
           <Link href="/methodology" className="text-blue-400 hover:text-blue-300 underline">
             methodology
           </Link>{' '}
@@ -85,15 +85,15 @@ export function MarketAnalysis({
               <div>
                 <p className="font-semibold text-white mb-1">Above the previous close (green)</p>
                 <p>
-                  The current price is more than 0.1% above the previous daily close. The candle is still open, so
-                  this can change before the close.
+                  The current price is more than 0.1% above the previous daily close. While the candle or
+                  session is open, this can change before the close.
                 </p>
               </div>
               <div>
                 <p className="font-semibold text-white mb-1">Below the previous close (red)</p>
                 <p>
-                  The current price is more than 0.1% below the previous daily close. The candle is still open, so
-                  this can change before the close.
+                  The current price is more than 0.1% below the previous daily close. While the candle or
+                  session is open, this can change before the close.
                 </p>
               </div>
               <div>
