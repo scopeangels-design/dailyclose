@@ -1,6 +1,7 @@
 import { unstable_cache } from 'next/cache';
 import type { AssetMapEntry } from './asset-map';
 import { getCloseDay, previousDay } from './close-day';
+import { fetchCoinbase } from './coinbase';
 import { getQuote } from './data';
 import {
   fillUnpublishedCloses,
@@ -35,14 +36,11 @@ const USER_AGENT = 'Mozilla/5.0 (compatible; DailyClose/1.0; +https://dailyclose
 async function fetchDailyCandles(product: string, startSec: number, endSec: number): Promise<number[][]> {
   const start = new Date(startSec * 1000).toISOString();
   const end = new Date(endSec * 1000).toISOString();
-  const res = await fetch(
-    `https://api.exchange.coinbase.com/products/${product}/candles?granularity=86400&start=${start}&end=${end}`,
-    { cache: 'no-store', signal: AbortSignal.timeout(8000), headers: { 'User-Agent': USER_AGENT } }
-  );
-  if (!res.ok) {
-    throw new Error(`Coinbase candles ${product} HTTP ${res.status}`);
-  }
-  return res.json();
+  return fetchCoinbase(
+    `/products/${product}/candles?granularity=86400&start=${start}&end=${end}`,
+    `Coinbase candles ${product}`,
+    8000
+  ) as Promise<number[][]>;
 }
 
 function toIsoDay(sec: number): string {

@@ -2,6 +2,7 @@ import { unstable_cache } from 'next/cache';
 import type { QuoteData, QuoteSource } from './types';
 import { ASSET_MAP } from './asset-map';
 import { getCloseDay, previousDay } from './close-day';
+import { fetchCoinbase } from './coinbase';
 
 const SOURCE_TIMEOUT_MS = 5000;
 const USER_AGENT = 'Mozilla/5.0 (compatible; DailyClose/1.0; +https://dailyclose.com)';
@@ -30,11 +31,11 @@ function isPositiveNumber(value: unknown): value is number {
 // is the true 00:00 UTC daily close. The candles endpoint lags the ticker, so it isn't used for the current price.
 async function fromCoinbase(symbol: string, closeDay: string): Promise<RawQuote> {
   const [ticker, candles] = await Promise.all([
-    fetchJson(`https://api.exchange.coinbase.com/products/${symbol}/ticker`, `Coinbase ticker ${symbol}`) as Promise<{
+    fetchCoinbase(`/products/${symbol}/ticker`, `Coinbase ticker ${symbol}`, SOURCE_TIMEOUT_MS) as Promise<{
       price?: string;
       time?: string;
     }>,
-    fetchJson(`https://api.exchange.coinbase.com/products/${symbol}/candles?granularity=86400`, `Coinbase ${symbol}`) as Promise<
+    fetchCoinbase(`/products/${symbol}/candles?granularity=86400`, `Coinbase ${symbol}`, SOURCE_TIMEOUT_MS) as Promise<
       number[][]
     >,
   ]);
