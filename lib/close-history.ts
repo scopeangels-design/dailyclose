@@ -3,6 +3,7 @@ import type { AssetMapEntry } from './asset-map';
 import { getCloseDay, previousDay } from './close-day';
 import { getQuote } from './data';
 import {
+  fillUnpublishedCloses,
   periodKey,
   pickLastClose,
   toPeriodCloses,
@@ -179,6 +180,19 @@ function cachedDailyBars(symbol: string, assetType: NonCryptoType, session: stri
   })();
 }
 
+// Daily bars with closes the feed hasn't published yet filled in from the live quote.
+async function getDailyBars(symbol: string, assetType: NonCryptoType, session: string): Promise<DailyBar[]> {
+  const [bars, quote] = await Promise.all([cachedDailyBars(symbol, assetType, session), getQuote(symbol, false)]);
+  if (!quote) return bars;
+  const date = tradingDate(quote.marketTime, assetType);
+  const closeTime = getMarketSession(assetType, date)?.close.getTime();
+  return fillUnpublishedCloses(bars, {
+    tradingDate: date,
+    prevClose: quote.prevClose,
+    closePrice: closeTime !== undefined && quote.asOf >= closeTime ? quote.price : null,
+  });
+}
+
 /**
  * Newest weekly and monthly closes for the Weekly/Monthly toggles. Crypto uses the Coinbase UTC candle history
  * (shared cache with the asset pages); everything else uses Yahoo daily bars.
@@ -195,7 +209,7 @@ export async function getPeriodCloses(asset: AssetMapEntry): Promise<PeriodClose
 
   try {
     const { weekly, monthly } = toPeriodCloses(
-      await cachedDailyBars(asset.symbol, asset.type, getLastFinishedSession(asset.type))
+      await getDailyBars(asset.symbol, asset.type, getLastFinishedSession(asset.type))
     );
     return { weekly: weekly.slice(-3), monthly: monthly.slice(-3) };
   } catch (error) {
@@ -213,15 +227,8 @@ export async function getLastClose(asset: AssetMapEntry, onOrBefore?: string): P
 
   const session = getLastFinishedSession(asset.type);
   try {
-    const [bars, quote] = await Promise.all([
-      cachedDailyBars(asset.symbol, asset.type, session),
-      getQuote(asset.symbol, false),
-    ]);
-    return pickLastClose(
-      bars,
-      onOrBefore && onOrBefore < session ? onOrBefore : session,
-      quote && { tradingDate: tradingDate(quote.marketTime, asset.type), prevClose: quote.prevClose }
-    );
+    const bars = await getDailyBars(asset.symbol, asset.type, session);
+    return pickLastClose(bars, onOrBefore && onOrBefore < session ? onOrBefore : session);
   } catch (error) {
     console.error(`Last close for ${asset.symbol} failed:`, error instanceof Error ? error.message : error);
     return null;

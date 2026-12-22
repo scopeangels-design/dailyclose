@@ -72,20 +72,30 @@ export interface LastClose {
   changePct: number | null;
 }
 
+export interface BarQuote {
+  tradingDate: string;
+  prevClose: number | null;
+  // The quote's price once its session has ended (it is then the official close), otherwise null
+  closePrice: number | null;
+}
+
 /**
- * Newest completed close on or before `maxDate`, with its change vs the session before. The feed can take hours
- * to fill in a futures close; until then the live quote's previous close is that same close, so it is used
- * when the quote already belongs to the next session.
+ * The feed blanks out a session's close for hours after it ends. The live quote still has it: as its price
+ * until the next session starts, then as its previous close.
  */
-export function pickLastClose(
-  bars: DailyBar[],
-  maxDate: string,
-  quote?: { tradingDate: string; prevClose: number | null } | null
-): LastClose | null {
-  const beforeQuote = quote && bars.filter((bar) => bar.date < quote.tradingDate).at(-1)?.date;
-  const closes = bars
-    .filter((bar) => bar.date <= maxDate)
-    .map((bar) => ({ date: bar.date, close: bar.close ?? (bar.date === beforeQuote ? quote!.prevClose : null) }));
+export function fillUnpublishedCloses(bars: DailyBar[], quote: BarQuote | null): DailyBar[] {
+  if (!quote) return bars;
+  const beforeQuote = bars.filter((bar) => bar.date < quote.tradingDate).at(-1)?.date;
+  return bars.map((bar) => {
+    if (bar.close !== null) return bar;
+    if (bar.date === quote.tradingDate) return { ...bar, close: quote.closePrice };
+    return bar.date === beforeQuote ? { ...bar, close: quote.prevClose } : bar;
+  });
+}
+
+/** Newest completed close on or before `maxDate`, with its change vs the session before. */
+export function pickLastClose(bars: DailyBar[], maxDate: string): LastClose | null {
+  const closes = bars.filter((bar) => bar.date <= maxDate);
   const i = closes.findLastIndex((bar) => bar.close !== null);
   if (i === -1) return null;
   const close = closes[i].close!;

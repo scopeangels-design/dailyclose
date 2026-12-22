@@ -1,7 +1,7 @@
 // Run with `npm test` (Node's built-in test runner; Node 22.6+ strips the TypeScript types).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findPreviousPeriodClose, periodKey, pickLastClose, toPeriodCloses, tradingDate } from './period-close.ts';
+import { fillUnpublishedCloses, findPreviousPeriodClose, periodKey, pickLastClose, toPeriodCloses, tradingDate } from './period-close.ts';
 
 // Daily closes Mon Nov 23 – Wed Dec 23, 2026 (weekdays only), close = day of month + 100 for easy reading.
 const daily: { date: string; close: number }[] = [];
@@ -67,11 +67,17 @@ test('last close: change is vs the session before, and a live price after the se
   assert.equal(last?.changePct?.toFixed(2), '10.00');
 });
 
-test('last close: an unpublished futures close comes from the next session\'s quote', () => {
+test('last close: an unpublished close comes from the live quote', () => {
   const bars = [{ date: '2026-12-18', close: 100 }, { date: '2026-12-21', close: null }, { date: '2026-12-22', close: 120 }];
-  assert.deepEqual(pickLastClose(bars, '2026-12-21', { tradingDate: '2026-12-22', prevClose: 90 }), {
-    date: '2026-12-21', close: 90, changePct: -10,
-  });
-  // Without that quote it stays on the older session, with the older date.
+  const expected = { date: '2026-12-21', close: 90, changePct: -10 };
+  // Gold in the evening: the quote belongs to the next session and has the close as its previous close.
+  const gold = fillUnpublishedCloses(bars, { tradingDate: '2026-12-22', prevClose: 90, closePrice: null });
+  assert.deepEqual(pickLastClose(gold, '2026-12-21'), expected);
+  // Stocks in the evening: the quote's price is the close of the session that just ended.
+  const stock = fillUnpublishedCloses(bars.slice(0, 2), { tradingDate: '2026-12-21', prevClose: 100, closePrice: 90 });
+  assert.deepEqual(pickLastClose(stock, '2026-12-21'), expected);
+  // While the session is still open, or without a quote, it stays on the older session with the older date.
+  const open = fillUnpublishedCloses(bars.slice(0, 2), { tradingDate: '2026-12-21', prevClose: 100, closePrice: null });
+  assert.equal(pickLastClose(open, '2026-12-21')?.date, '2026-12-18');
   assert.equal(pickLastClose(bars, '2026-12-21')?.date, '2026-12-18');
 });
